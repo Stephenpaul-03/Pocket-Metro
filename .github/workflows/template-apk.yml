@@ -30,7 +30,7 @@ jobs:
       - run: npm ci
       - name: Build standalone release-mode test APK
         run: npm run build:android:release -- --test-signing
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: pocket-metro-android-arm64
           path: |
