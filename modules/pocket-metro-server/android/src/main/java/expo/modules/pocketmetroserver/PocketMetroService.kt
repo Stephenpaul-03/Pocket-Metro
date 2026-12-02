@@ -93,7 +93,7 @@ class PocketMetroService : Service() {
   }
 
   companion object {
-    private const val CHANNEL_ID = "pocket_metro_server"
+    internal const val CHANNEL_ID = "pocket_metro_server"
     private const val NOTIFICATION_ID = 8081
     private const val ACTION_START = "pocketmetro.START"
     private const val ACTION_STOP = "pocketmetro.STOP"

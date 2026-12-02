@@ -17,7 +17,7 @@ import { UndoSnackbar } from "@/components/feedback/UndoSnackbar";
 import { Page } from "@/components/layout/Page";
 import { toast } from "@/components/toast/ToastProvider";
 import PocketMetro, { type DebuggableApp, type RequestLogEntry } from "@/modules/pocket-metro-server";
-import { deleteUpdate, installUpdate, listUpdates, setActive, shortSha, updateDirectory, type UpdateRecord } from "@/src/updates";
+import { deleteUpdate, installUpdate, listUpdates, setActive, setPinned, shortSha, updateDirectory, type UpdateRecord } from "@/src/updates";
 
 const SELECTED_APP = "pocket-metro.selected-app";
 const NOTIFICATION_PROMPT = "pocket-metro.notification-prompt";
@@ -99,8 +99,10 @@ export function HomeScreen() {
   }, [logOpen]);
 
   const app = apps.find(item => item.packageName === selectedPackage);
-  const recent = updates.filter(record => pendingDelete?.app.packageName !== selectedPackage || pendingDelete.record.id !== record.id);
-  const active = recent.find(record => record.active);
+  const visibleUpdates = updates
+    .filter(record => pendingDelete?.app.packageName !== selectedPackage || pendingDelete.record.id !== record.id)
+    .sort((left, right) => Number(Boolean(right.pinned)) - Number(Boolean(left.pinned)));
+  const active = visibleUpdates.find(record => record.active);
   const blocked = !selectionReady || progress !== null || pendingDelete !== null;
 
   function run(message: string, task: () => Promise<void>) {
@@ -157,6 +159,12 @@ export function HomeScreen() {
       const previousServer = PocketMetro.getState();
       const next = await setActive(target.packageName, record.id);
       await applyUpdates(target, next, previousServer.updateId, previousServer.packageName === target.packageName);
+    });
+  }
+
+  function togglePin(target: DebuggableApp, record: UpdateRecord) {
+    run(record.pinned ? "Unpinning bundle…" : "Pinning bundle…", async () => {
+      setUpdates(await setPinned(target.packageName, record.id, !record.pinned));
     });
   }
 
@@ -227,19 +235,23 @@ export function HomeScreen() {
             onPress={app ? () => addUpdate(app) : undefined} />
         </ContentCard>
         <ContentCard>
-          <SectionLabel label="Recent updates" />
-          {recent.length && app ? (
-            <AdaptiveDataList rows={recent} columns={updateColumns} getKey={record => record.id}
+          <SectionLabel label="Updates" />
+          {visibleUpdates.length && app ? (
+            <AdaptiveDataList rows={visibleUpdates} columns={updateColumns} getKey={record => record.id}
               compact={{
                 detail: record => `${record.meta.branch ?? "unknown"} · ${shortSha(record)} · ${relativeTime(record.installedAt)}`,
-                badge: record => record.active ? "Active" : undefined,
+                badge: record => [record.active && "Active", record.pinned && "Pinned"].filter(Boolean).join(" · ") || undefined,
+                selected: record => record.active,
                 onPress: record => activate(app, record),
                 disabled: blocked,
               }}
               rowActions={record => [
                 { key: "active", label: "Make active", icon: "check-circle-outline",
                   disabled: blocked || record.active, onPress: () => activate(app, record) },
-                { key: "delete", label: "Delete", icon: "delete-outline", disabled: blocked,
+                { key: "pin", label: record.pinned ? "Unpin bundle" : "Pin bundle",
+                  icon: record.pinned ? "pin-off-outline" : "pin-outline", disabled: blocked,
+                  onPress: () => togglePin(app, record) },
+                { key: "delete", label: "Delete bundle", icon: "delete-outline", disabled: blocked,
                   onPress: () => showDelete({ app, record }) },
               ]} />
           ) : <EmptyState icon="package-variant" title="No updates" subtitle={app ? "Add an export zip to get started." : "Choose a debug app to see its updates."} />}
@@ -285,7 +297,7 @@ export function HomeScreen() {
       <PermissionRequestModal isOpen={permission !== null} title="Server notification"
         message="Allow notifications to see what is serving and stop the server from the notification shade."
         primaryLabel="Allow" secondaryLabel="Skip" onPrimary={() => finishPermission(true)} onSecondary={() => finishPermission(false)} />
-      <UndoSnackbar visible={pendingDelete !== null} message="Update deleted" bottomOffset={insets.bottom + 100}
+      <UndoSnackbar visible={pendingDelete !== null} message="Bundle deleted" bottomOffset={insets.bottom + 100}
         onUndo={() => showDelete(null)} onDismiss={confirmDelete} />
     </>
   );

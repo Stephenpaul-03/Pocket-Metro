@@ -25,7 +25,6 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useInterfacePreferences } from "@/hooks/use-interface-preferences";
 import { InlineSettingsModalContext, SettingsDetailContext } from "@/components/layout/DetailContext";
 import { SettingsCardEntranceProvider } from "@/components/animations/SettingsCardEntrance";
 
@@ -110,10 +109,8 @@ function AnimatedPaperModalPresentation({
   dismissDuration = 220,
   reduceMotion: requestedReducedMotion = false,
 }: Props) {
-  const { preferences: { animationsEnabled } } = useInterfacePreferences();
   const systemReducedMotion = useReducedMotion();
-  const reduceMotion =
-    requestedReducedMotion || systemReducedMotion || !animationsEnabled;
+  const reduceMotion = requestedReducedMotion || systemReducedMotion;
   const { height } = useWindowDimensions();
   const tablet = useTabletLayout();
   const { top, bottom, left, right } = useSafeAreaInsets();

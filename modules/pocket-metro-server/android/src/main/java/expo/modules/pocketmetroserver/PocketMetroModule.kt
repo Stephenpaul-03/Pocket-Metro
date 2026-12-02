@@ -1,10 +1,13 @@
 package expo.modules.pocketmetroserver
 
+import android.app.NotificationManager
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.net.Uri
+import android.os.Build
+import android.provider.Settings
 import android.util.Base64
 import expo.modules.kotlin.functions.Coroutine
 import expo.modules.kotlin.modules.Module
@@ -53,6 +56,21 @@ class PocketMetroModule : Module() {
     Function("isRunning") { PocketMetroService.isRunning }
     Function("getState") { PocketMetroService.state.toMap() }
     Function("getRequestLog") { PocketMetroServer.requestLog() }
+
+    Function("notificationsEnabled") {
+      val manager = context.getSystemService(NotificationManager::class.java)
+      manager.areNotificationsEnabled() && (Build.VERSION.SDK_INT < Build.VERSION_CODES.O ||
+        manager.getNotificationChannel(PocketMetroService.CHANNEL_ID)?.importance != NotificationManager.IMPORTANCE_NONE)
+    }
+
+    AsyncFunction("openNotificationSettings") {
+      val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+      } else {
+        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
+      }
+      context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
 
     AsyncFunction("listDebuggableApps") {
       val manager = context.packageManager

@@ -1,3 +1,4 @@
+import { useMotionEnabled } from "@/components/animations/Motion";
 import { useFadeSlide } from "@/components/animations/UseFadeSlide";
 import { typography } from "@/theme/typography";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
@@ -23,6 +24,7 @@ export function EmptyState({
   onHintPress,
 }: Props) {
   const theme = useTheme();
+  const motionEnabled = useMotionEnabled();
 
   // ── Entrance animations (staggered via delay) ──────────────────────────────
   const { animStyle: iconAnim, slideIn: slideIcon } = useFadeSlide({
@@ -51,6 +53,7 @@ export function EmptyState({
   const pulseAnim = useRef(new Animated.Value(1)).current;
 
   useEffect(() => {
+    if (!motionEnabled) return;
     slideIcon();
     slideText();
     slideHint();
@@ -81,12 +84,12 @@ export function EmptyState({
       pulseAnim.stopAnimation();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [motionEnabled]);
 
   return (
     <View style={styles.container}>
       {/* Icon */}
-      <Animated.View style={iconAnim}>
+      <Animated.View style={motionEnabled ? iconAnim : undefined}>
         <View style={styles.iconRingOuter}>
           <Animated.View
             style={[
@@ -113,7 +116,7 @@ export function EmptyState({
       </Animated.View>
 
       {/* Text */}
-      <Animated.View style={[styles.textBlock, textAnim]}>
+      <Animated.View style={[styles.textBlock, motionEnabled && textAnim]}>
         <Text
           variant="titleMedium"
           style={[
@@ -133,7 +136,7 @@ export function EmptyState({
 
       {/* Hint */}
       {hint && (
-        <Animated.View style={[styles.hintWrapper, hintAnim]}>
+        <Animated.View style={[styles.hintWrapper, motionEnabled && hintAnim]}>
           <TouchableOpacity
             onPress={onHintPress}
             disabled={!onHintPress}

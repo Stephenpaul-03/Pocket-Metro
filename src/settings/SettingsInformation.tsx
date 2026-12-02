@@ -55,7 +55,7 @@ export function InformationModal({ destination, onDismiss }: { destination: Info
   const item = destination ? information[destination] : null;
   return (
     <SettingsModal visible={item !== null} title={item?.label ?? ""} onDismiss={onDismiss} zIndex={1200}>
-      {item ? <EmptyState icon={item.icon} title="Nothing here yet" subtitle="Content will appear here." /> : null}
+      {item ? <EmptyState icon={item.icon} title="Coming soon" subtitle="Pocket Metro is currently in beta. Details will be available in a future update." /> : null}
     </SettingsModal>
   );
 }

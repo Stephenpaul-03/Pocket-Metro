@@ -80,9 +80,6 @@ function harness({ windowWidth = 390, safeInsets = { top: 0, bottom: 0, left: 0,
     "react-native-safe-area-context": {
       useSafeAreaInsets: () => safeInsets,
     },
-    "@/hooks/use-interface-preferences": {
-      useInterfacePreferences: () => ({ preferences: { animationsEnabled: true } }),
-    },
     "@/components/layout/DetailContext": {
       InlineSettingsModalContext: { Provider: ({ children }) => children[0] },
       SettingsDetailContext: { Provider: ({ children }) => children[0] },

@@ -23,6 +23,7 @@ export function AdaptiveDataList<Item>({ rows, columns, getKey, rowActions, sele
   compact?: {
     detail: (item: Item) => string;
     badge: (item: Item) => string | undefined;
+    selected: (item: Item) => boolean;
     onPress: (item: Item) => void;
     disabled?: boolean;
   };
@@ -72,7 +73,7 @@ export function AdaptiveDataList<Item>({ rows, columns, getKey, rowActions, sele
       const badge = compact.badge(item);
       return (
         <View key={getKey(item)} style={[styles.listRow, { borderBottomColor: colors.outlineVariant }]}>
-          <Pressable accessibilityRole="button" accessibilityState={{ selected: Boolean(badge) }}
+          <Pressable accessibilityRole="button" accessibilityState={{ selected: compact.selected(item) }}
             disabled={compact.disabled} onPress={() => compact.onPress(item)} style={styles.details}>
             <Text variant="titleMedium">{label}</Text>
             <Text variant="bodySmall" style={{ color: colors.onSurfaceVariant }}>{compact.detail(item)}</Text>

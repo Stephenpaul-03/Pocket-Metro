@@ -9,9 +9,10 @@ export type UpdateRecord = {
   size: number;
   installedAt: string;
   active: boolean;
+  pinned?: boolean;
 };
 
-const MAX_UPDATES = 10;
+const MAX_UNPINNED_UPDATES = 10;
 const storageKey = (appPackage: string) => `pocket-metro.updates.${appPackage}`;
 const root = () => {
   if (!FileSystem.documentDirectory) throw new Error("App storage is unavailable");
@@ -94,8 +95,14 @@ export async function installUpdate(
       const target = updateDirectory(appPackage, id);
       if (duplicate && (await FileSystem.getInfoAsync(target + "/serve-index.json")).exists) return duplicate;
       const previous = existing.filter(record => record.id !== id);
-      const kept = previous.slice(0, MAX_UPDATES - 1);
-      const record = { id, meta, size, installedAt: now.toISOString(), active: !kept.some(item => item.active) };
+      let unpinnedSlots = MAX_UNPINNED_UPDATES - (duplicate?.pinned ? 0 : 1);
+      const kept = previous.filter(item => item.pinned || unpinnedSlots-- > 0);
+      const keptIds = new Set(kept.map(item => item.id));
+      const record: UpdateRecord = {
+        id, meta, size, installedAt: now.toISOString(),
+        active: duplicate?.active === true || !kept.some(item => item.active),
+        pinned: duplicate?.pinned ?? false,
+      };
       await FileSystem.makeDirectoryAsync(appDirectory(appPackage), { intermediates: true });
       await FileSystem.deleteAsync(target, { idempotent: true });
       await FileSystem.moveAsync({ from: source, to: target });
@@ -105,7 +112,9 @@ export async function installUpdate(
         await FileSystem.deleteAsync(target, { idempotent: true });
         throw error;
       }
-      for (const old of previous.slice(MAX_UPDATES - 1)) await removeFiles(appPackage, old);
+      for (const old of previous) {
+        if (!keptIds.has(old.id)) await removeFiles(appPackage, old);
+      }
       return record;
     });
   } finally {
@@ -118,6 +127,16 @@ export function setActive(appPackage: string, id: string): Promise<UpdateRecord[
     const records = await listUpdates(appPackage);
     if (!records.some(record => record.id === id)) throw new Error("This update has been deleted");
     const next = records.map(record => ({ ...record, active: record.id === id }));
+    await saveRecords(appPackage, next);
+    return next;
+  });
+}
+
+export function setPinned(appPackage: string, id: string, pinned: boolean): Promise<UpdateRecord[]> {
+  return serial(async () => {
+    const records = await listUpdates(appPackage);
+    if (!records.some(record => record.id === id)) throw new Error("This update has been deleted");
+    const next = records.map(record => record.id === id ? { ...record, pinned } : record);
     await saveRecords(appPackage, next);
     return next;
   });

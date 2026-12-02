@@ -1,10 +1,34 @@
 # Pocket Metro
 
-Pocket Metro is an Android app for serving React Native debug builds their JavaScript from an update zip over localhost.
+Pocket Metro is an Android beta for testing JavaScript updates on a phone. It imports an Expo export ZIP and serves the bundle and assets over localhost to an installed Android debug build.
 
-## Development
+## Install a test build
 
-Use Node.js 22, JDK 17, and the Android SDK. The app includes all its fonts.
+Open [Pocket Metro Android APK](https://github.com/Stephenpaul-03/Pocket-Metro/actions/workflows/template-apk.yml) in GitHub Actions and select **Run workflow**. When the run passes, download the `pocket-metro-android-arm64` artifact from its **Artifacts** section. Extract it and install the APK. The artifact also contains its SHA-256 checksum and is available for 14 days.
+
+The workflow builds a standalone ARM64 APK for testing. It uses development signing and a separate `.releasecheck` package ID.
+
+## Load an update
+
+1. Install the target app's Android debug build on the same phone.
+2. Export the target project's Android JavaScript and assets:
+
+   ```sh
+   npx expo export --platform android --no-bytecode --dump-assetmap --output-dir dist
+   npx expo config --json --type public > dist/app.config.json
+   (cd dist && zip -r ../update.zip .)
+   ```
+
+3. In Pocket Metro, select the target under **Debug app** and import the ZIP with **Add update**.
+4. Tap **Serve & open**. If the Expo dev launcher asks for a URL, enter `http://127.0.0.1:8081`.
+
+Use an export that matches the native dependencies in the installed debug build. See [testing](docs/testing.md) for export metadata and device checks.
+
+In **Updates**, use the bundle menu to pin, unpin, or delete a bundle. Pins stay at the top and are kept when a new import removes old unpinned bundles. You can undo a deletion before Pocket Metro removes the bundle files. Check or change the server notification permission under **Settings → Permissions**.
+
+## Develop locally
+
+Use Node.js 22, JDK 17, and the Android SDK. The app includes its fonts.
 
 ```sh
 npm ci
@@ -12,24 +36,7 @@ npm run check:release
 npm run android
 ```
 
-The app opens on a single home screen. Settings includes display mode, true black, accent color, and motion preferences. Settings uses a split layout on wide tablets.
-
-| Location | Responsibility |
-| --- | --- |
-| `app.identity.json` | App name, scheme, and native package IDs |
-| `src/screens/` | App bar and home screen |
-| `src/settings/` | Settings and appearance controls |
-| `components/` | Shared product-independent UI |
-| `theme/` | Mono surfaces, typography, and accent colors |
-| `plugins/`, `scripts/` | Native configuration, validation, and builds |
-
-## APK
-
-Run **Pocket Metro Android APK** manually from GitHub Actions. Download the `pocket-metro-android-arm64` artifact for the standalone ARM64 test APK and checksum. This build uses development signing and a separate `.releasecheck` package ID.
-
-To build locally, run `npm run build:android:release -- --test-signing`. Production signing uses `APP_ANDROID_KEYSTORE_PATH`, `APP_ANDROID_KEYSTORE_PASSWORD`, `APP_ANDROID_KEY_ALIAS`, and `APP_ANDROID_KEY_PASSWORD`.
-
-See [docs/testing.md](docs/testing.md) for verification and [docs/PLAN.md](docs/PLAN.md) for the milestones.
+To build the same ARM64 test APK locally, run `npm run build:android:release -- --abi=arm64-v8a --test-signing`. The output goes to `dist/releases/`. For production signing, set `APP_ANDROID_KEYSTORE_PATH`, `APP_ANDROID_KEYSTORE_PASSWORD`, `APP_ANDROID_KEY_ALIAS`, and `APP_ANDROID_KEY_PASSWORD`.
 
 ## Origin and license
 

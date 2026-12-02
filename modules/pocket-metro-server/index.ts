@@ -17,6 +17,8 @@ interface PocketMetroModule {
   isRunning(): boolean;
   getState(): ServerState;
   getRequestLog(): RequestLogEntry[];
+  notificationsEnabled(): boolean;
+  openNotificationSettings(): Promise<void>;
   listDebuggableApps(): Promise<DebuggableApp[]>;
   launchApp(packageName: string): Promise<void>;
   openUrl(url: string, packageName?: string): Promise<void>;
