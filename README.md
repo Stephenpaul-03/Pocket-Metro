@@ -1,34 +1,56 @@
 # Pocket Metro
 
-Pocket Metro is an Android beta for testing JavaScript updates on a phone. It imports an Expo export ZIP and serves the bundle and assets over localhost to an installed Android debug build.
+Pocket Metro lets you test JavaScript and asset updates to your Expo app on an Android phone. Install a compatible debug build of your app once, then load new bundles from ZIP files without rebuilding or reinstalling the APK for each JavaScript-only change.
 
-## Install a test build
+It's useful for checking a UI fix on a real device, sharing a preview with a tester who already has the debug APK, or switching between two builds to compare their behavior. Once the ZIP is on the phone, Pocket Metro can serve it offline. The target app still needs internet access for any features that depend on it.
 
-Open [Pocket Metro Android APK](https://github.com/Stephenpaul-03/Pocket-Metro/actions/workflows/template-apk.yml) in GitHub Actions and select **Run workflow**. When the run passes, download the `pocket-metro-android-arm64` artifact from its **Artifacts** section. Extract it and install the APK. The artifact also contains its SHA-256 checksum and is available for 14 days.
+## How it works
 
-The workflow builds a standalone ARM64 APK for testing. It uses development signing and a separate `.releasecheck` package ID.
+1. Export the Android JavaScript bundle and assets from your Expo project and copy the ZIP to the phone.
+2. Pocket Metro checks the archive and stores its files on the phone under the selected app.
+3. **Serve & open** starts a small HTTP server at `http://127.0.0.1:8081` and opens the target app. The installed debug build requests the bundle and assets from that address. Expo development builds can also request a launch manifest.
+4. To try another export, select its bundle in Pocket Metro and reload the target app. Use **Server log** to see the requests it made, and **Stop server** when you're done.
 
-## Load an update
+The server listens on the phone's loopback address, which is reachable from apps on that phone. This workflow uses a static export and a manual reload. For live editing and Fast Refresh, use your project's normal Metro development server.
 
-1. Install the target app's Android debug build on the same phone.
-2. Export the target project's Android JavaScript and assets:
+## Try an update
 
-   ```sh
-   npx expo export --platform android --no-bytecode --dump-assetmap --output-dir dist
-   npx expo config --json --type public > dist/app.config.json
-   (cd dist && zip -r ../update.zip .)
-   ```
+### 1. Install the two Android apps
 
-3. In Pocket Metro, select the target under **Debug app** and import the ZIP with **Add update**.
-4. Tap **Serve & open**. If the Expo dev launcher asks for a URL, enter `http://127.0.0.1:8081`.
+- **Pocket Metro.** Run the [Pocket Metro Android APK workflow](https://github.com/Stephenpaul-03/Pocket-Metro/actions/workflows/template-apk.yml). Download and extract the `pocket-metro-android-arm64` artifact, then install the APK. The preview supports ARM64 devices, uses test signing and a separate `.releasecheck` package ID, and includes a SHA-256 checksum. The artifact is available for 14 days.
+- **Your target app.** Install a debuggable Android build of your app on the same phone. An Expo development build with the Expo dev launcher is the simplest setup. A React Native debug build can also work if it can load from a configurable development-server address.
 
-Use an export that matches the native dependencies in the installed debug build. See [testing](docs/testing.md) for export metadata and device checks.
+### 2. Export a ZIP from the target project
 
-In **Updates**, use the bundle menu to pin, unpin, or delete a bundle. Pins stay at the top and are kept when a new import removes old unpinned bundles. You can undo a deletion before Pocket Metro removes the bundle files. Check or change the server notification permission under **Settings → Permissions**.
+Run these commands from the Expo project you want to test:
 
-## Develop locally
+```sh
+npx expo export --platform android --no-bytecode --dump-assetmap --output-dir dist
+npx expo config --json --type public > dist/app.config.json
+(cd dist && zip -r ../update.zip .)
+```
 
-Use Node.js 22, JDK 17, and the Android SDK. The app includes its fonts.
+Use a fresh output directory and copy `update.zip` to the phone. The ZIP needs the Android JavaScript bundle, `metadata.json`, `assetmap.json`, and the exported assets. If you want Pocket Metro to open the Expo dev launcher directly, add an optional `pocket-metro.json` to the export before zipping it. The [device testing guide](docs/testing.md#testing-the-server-on-a-phone) covers the metadata and launcher setup.
+
+### 3. Load the update
+
+1. In Pocket Metro, select the target under **Debug app**.
+2. Tap **Add update** and choose the ZIP. Select the bundle you want to serve from **Updates**.
+3. Tap **Serve & open**. If the Expo launcher asks for a URL, enter `http://127.0.0.1:8081`. For a React Native debug build, set its dev-server host to `127.0.0.1:8081` and reload.
+
+Keep the export compatible with the native dependencies and configuration already built into the target APK. If a change adds a native module or changes Android permissions or native configuration, rebuild the target APK first. Pocket Metro is intended for Android development builds and on-device testing.
+
+## Manage and troubleshoot bundles
+
+- **Keep a known-good build.** Pin it from the bundle menu. Pinned bundles stay at the top and are kept when new imports prune older unpinned bundles. The app keeps up to ten unpinned bundles per target.
+- **Remove a bundle.** Use **Delete bundle** from the same menu. You can undo the deletion during the on-screen undo period.
+- **Target missing from Debug app.** Check that you installed a launchable, debuggable build on the same phone.
+- **Launcher or assets fail to load.** Confirm the server is running, check the localhost URL, then use **Server log** to see whether the target requested the manifest, bundle, and assets. Check that the ZIP includes the asset map and all referenced files.
+- **Server notification missing.** Check **Settings → Permissions** for the Android notification permission.
+
+## Develop Pocket Metro
+
+Use Node.js 22, JDK 17, and the Android SDK. The fonts are included in the repository.
 
 ```sh
 npm ci
@@ -36,8 +58,14 @@ npm run check:release
 npm run android
 ```
 
-To build the same ARM64 test APK locally, run `npm run build:android:release -- --abi=arm64-v8a --test-signing`. The output goes to `dist/releases/`. For production signing, set `APP_ANDROID_KEYSTORE_PATH`, `APP_ANDROID_KEYSTORE_PASSWORD`, `APP_ANDROID_KEY_ALIAS`, and `APP_ANDROID_KEY_PASSWORD`.
+To build the ARM64 preview APK locally, run:
+
+```sh
+npm run build:android:release -- --abi=arm64-v8a --test-signing
+```
+
+The build writes to `dist/releases/`. For production signing, set `APP_ANDROID_KEYSTORE_PATH`, `APP_ANDROID_KEYSTORE_PASSWORD`, `APP_ANDROID_KEY_ALIAS`, and `APP_ANDROID_KEY_PASSWORD`.
 
 ## Origin and license
 
-Derived from Tally by Stephen Paul. Original code remains GPL-3.0-only. See [LICENSE](LICENSE) and [NOTICE](NOTICE). Bundled Figtree and Bebas Neue fonts retain their SIL Open Font License terms. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Derived from Tally by Stephen Paul. The original code is GPL-3.0-only. See [LICENSE](LICENSE) and [NOTICE](NOTICE). Bundled Figtree and Bebas Neue fonts retain their SIL Open Font License terms. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
