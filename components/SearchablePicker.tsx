@@ -1,12 +1,12 @@
 import React from "react";
-import { FlatList, Keyboard, StyleSheet, View, useWindowDimensions } from "react-native";
+import { FlatList, Image, Keyboard, StyleSheet, View, useWindowDimensions } from "react-native";
 import { Button, Checkbox, RadioButton, useTheme } from "react-native-paper";
 import { DesignText as Text } from "@/components/DesignText";
 import { UniversalSearchBar } from "@/components/UniversalSearchBar";
 import { AnimatedPaperModal } from "@/components/modal/modal";
 import { SettingsSheetHandle } from "@/components/modal/SheetHandle";
 
-export type PickerOption = { key: string; label: string; disabled?: boolean };
+export type PickerOption = { key: string; label: string; iconUri?: string; disabled?: boolean };
 
 type PickerSelection =
   | { multiple?: false; value: string | null; onChange: (value: string) => void }
@@ -68,12 +68,17 @@ export function SearchablePicker(props: PickerSelection & {
               {search ? "No matching options" : "No options available"}
             </Text>
           }
-          renderItem={({ item }) => props.multiple ? (
-            <Checkbox.Item label={item.label} status={draft.includes(item.key) ? "checked" : "unchecked"}
-              disabled={item.disabled} onPress={() => choose(item.key)} style={styles.option} />
-          ) : (
-            <RadioButton.Item label={item.label} value={item.key} status={props.value === item.key ? "checked" : "unchecked"}
-              disabled={item.disabled} onPress={() => choose(item.key)} style={styles.option} />
+          renderItem={({ item }) => (
+            <View style={styles.row}>
+              {item.iconUri ? <Image source={{ uri: item.iconUri }} style={styles.icon} /> : null}
+              {props.multiple ? (
+                <Checkbox.Item label={item.label} status={draft.includes(item.key) ? "checked" : "unchecked"}
+                  disabled={item.disabled} onPress={() => choose(item.key)} style={styles.option} />
+              ) : (
+                <RadioButton.Item label={item.label} value={item.key} status={props.value === item.key ? "checked" : "unchecked"}
+                  disabled={item.disabled} onPress={() => choose(item.key)} style={styles.option} />
+              )}
+            </View>
           )}
         />
         <View style={styles.actions}>
@@ -91,7 +96,9 @@ export function SearchablePicker(props: PickerSelection & {
 
 const styles = StyleSheet.create({
   content: { padding: 20, gap: 12, flexShrink: 1, minHeight: 0 },
-  option: { paddingHorizontal: 8 },
+  row: { flexDirection: "row", alignItems: "center" },
+  icon: { width: 28, height: 28, borderRadius: 7, marginLeft: 8 },
+  option: { flex: 1, paddingHorizontal: 8 },
   empty: { padding: 16, textAlign: "center" },
   actions: { flexDirection: "row", justifyContent: "flex-end", gap: 8 },
   splitAction: { flex: 1, minWidth: 0 },
