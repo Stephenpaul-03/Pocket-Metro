@@ -6,6 +6,7 @@ import android.util.Log
 import fi.iki.elonen.NanoHTTPD
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.ByteArrayInputStream
 import java.io.File
 import java.util.ArrayDeque
 import java.util.UUID
@@ -30,6 +31,11 @@ internal class PocketMetroServer(private val directory: File, private val port: 
       Log.w("PocketMetro", "Could not serve request", error)
       plain(Response.Status.INTERNAL_ERROR, "Could not read the update")
     }
+    if (session.method == Method.HEAD) {
+      // NanoHTTPD 2.3.1 sends the stream even for HEAD. Keep the length but supply no bytes.
+      response.close()
+      response.data = ByteArrayInputStream(ByteArray(0))
+    }
     response.addHeader("Cache-Control", "private, max-age=0")
     val elapsed = SystemClock.elapsedRealtime() - startTime
     val status = response.status.requestStatus
@@ -40,6 +46,9 @@ internal class PocketMetroServer(private val directory: File, private val port: 
     }
     return response
   }
+
+  override fun useGzipWhenAccepted(response: Response): Boolean =
+    response.requestMethod != Method.HEAD && super.useGzipWhenAccepted(response)
 
   private fun route(session: IHTTPSession, path: String): Response {
     if (session.method != Method.GET && session.method != Method.HEAD) {
