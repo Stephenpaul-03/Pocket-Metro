@@ -1,5 +1,5 @@
 import React from "react";
-import { StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import { DataTable, IconButton, useTheme } from "react-native-paper";
 import { DesignText as Text } from "@/components/DesignText";
 import { OverflowMenu, type MenuAction } from "@/components/OverflowMenu";
@@ -14,12 +14,18 @@ export type DataColumn<Item> = {
 type Selection = { keys: readonly string[]; onChange: (keys: string[]) => void };
 type Sort = { key: string; direction: "ascending" | "descending" };
 
-export function AdaptiveDataList<Item>({ rows, columns, getKey, rowActions, selection, emptyMessage = "No items" }: {
+export function AdaptiveDataList<Item>({ rows, columns, getKey, rowActions, selection, compact, emptyMessage = "No items" }: {
   rows: readonly Item[];
   columns: readonly [DataColumn<Item>, ...DataColumn<Item>[]];
   getKey: (item: Item) => string;
   rowActions?: (item: Item) => readonly MenuAction[];
   selection?: Selection;
+  compact?: {
+    detail: (item: Item) => string;
+    badge: (item: Item) => string | undefined;
+    onPress: (item: Item) => void;
+    disabled?: boolean;
+  };
   emptyMessage?: string;
 }) {
   const { colors } = useTheme();
@@ -58,6 +64,25 @@ export function AdaptiveDataList<Item>({ rows, columns, getKey, rowActions, sele
   ) : null;
   if (rows.length === 0) {
     return <Text accessibilityLiveRegion="polite" style={{ color: colors.onSurfaceVariant }}>{emptyMessage}</Text>;
+  }
+
+  if (compact) {
+    return <View>{rows.map(item => {
+      const label = String(primary.value(item));
+      const badge = compact.badge(item);
+      return (
+        <View key={getKey(item)} style={[styles.listRow, { borderBottomColor: colors.outlineVariant }]}>
+          <Pressable accessibilityRole="button" accessibilityState={{ selected: Boolean(badge) }}
+            disabled={compact.disabled} onPress={() => compact.onPress(item)} style={styles.details}>
+            <Text variant="titleMedium">{label}</Text>
+            <Text variant="bodySmall" style={{ color: colors.onSurfaceVariant }}>{compact.detail(item)}</Text>
+          </Pressable>
+          {badge ? <Text variant="labelSmall" style={{ color: colors.onSecondaryContainer,
+            backgroundColor: colors.secondaryContainer, borderRadius: 12, paddingHorizontal: 8, paddingVertical: 4 }}>{badge}</Text> : null}
+          {rowActions ? <OverflowMenu label={`Actions for ${label}`} actions={rowActions(item)} /> : null}
+        </View>
+      );
+    })}</View>;
   }
 
   return (

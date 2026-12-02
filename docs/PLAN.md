@@ -164,3 +164,10 @@ Use `expo-share-intent` (check that its current version supports Expo SDK 54) so
 - Use the kit's components and theme. Don't add UI libraries.
 - Prefer `npx expo install` for Expo packages so versions match SDK 54.
 - If something in this brief turns out to be wrong once you look at real source code (Expo CLI, dev launcher, export output layout), follow the source code, then note the difference in `docs/PLAN.md` and in your report.
+
+## Implementation notes through Milestone 2
+
+- The latest create-expo-module CLI requires SDK 56 or later. Pocket Metro uses the SDK 55 CLI's compatible local-module scaffold with Android only.
+- Expo CLI 54.0.23 emits an asset map keyed by the overall asset hash. Each asset's `fileHashes` identifies the exported files at its individual scales. The importer also handles duplicate scales by keeping the first file for a scale, as Expo Asset does. Verified with a real SDK 54 export.
+- The Expo dev launcher in expo-dev-client 6.0.21 probes with HEAD and uses JSON by default. It checks `extra.expoGo.developer.tool` before using its live-server loader and uses `debuggerHost` to resolve Expo assets. Pocket Metro returns those fields, Expo's protocol version 0 headers, and multipart when requested. The launcher’s recent-app registry requires a display name, so Pocket Metro uses update metadata or the selected app’s label when the Expo config is missing. React Native can request the same exported bundle at a generated `.bundle` URL.
+- Update IDs use the ISO creation time with hyphens in place of colons to keep file directory names portable. Full ISO dates are retained in metadata. Imports stage in a temporary private directory until validation and package confirmation succeed. Extraction is capped at 1 GiB and 50,000 entries.
