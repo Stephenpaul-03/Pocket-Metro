@@ -1,0 +1,41 @@
+{
+  "expo": {
+    "version": "0.1.0",
+    "orientation": "default",
+    "icon": "./assets/images/icon.png",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "softwareKeyboardLayoutMode": "resize",
+      "adaptiveIcon": {
+        "backgroundColor": "#D4E8DE",
+        "foregroundImage": "./assets/images/icon-foreground.png",
+        "monochromeImage": "./assets/images/icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "versionCode": 1
+    },
+    "plugins": [
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/images/icon-foreground.png",
+          "imageWidth": 160,
+          "resizeMode": "contain",
+          "backgroundColor": "#EAF1ED",
+          "dark": {
+            "backgroundColor": "#121714"
+          }
+        }
+      ],
+      "expo-asset",
+      "./plugins/withAndroidRelease",
+      "./plugins/withSystemNavigationBar"
+    ],
+    "experiments": {
+      "reactCompiler": true
+    }
+  }
+}

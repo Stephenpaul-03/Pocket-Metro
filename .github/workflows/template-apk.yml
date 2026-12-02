@@ -1,0 +1,40 @@
+name: Pocket Metro Android APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: template-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android:
+    name: Build standalone ARM64 preview
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - run: npm ci
+      - name: Build standalone release-mode test APK
+        run: npm run build:android:release -- --test-signing
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pocket-metro-android-arm64
+          path: |
+            dist/releases/*.apk
+            dist/releases/*.apk.sha256
+          if-no-files-found: error
+          retention-days: 14

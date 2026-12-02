@@ -1,0 +1,7 @@
+{
+  "name": "Pocket Metro",
+  "slug": "pocket-metro",
+  "scheme": "pocket-metro",
+  "androidPackage": "com.stephenpaul.pocketmetro",
+  "iosBundleIdentifier": "com.stephenpaul.pocketmetro"
+}
