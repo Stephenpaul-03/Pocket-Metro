@@ -15,7 +15,7 @@ const animations = {
   feature: require("../../assets/information/feature.json"),
 } as const;
 
-const NativeLottie: typeof LottieView | null = UIManager.getViewManagerConfig("LottieAnimationView")
+const NativeLottie: typeof LottieView | null = UIManager.hasViewManagerConfig("LottieAnimationView")
   // eslint-disable-next-line @typescript-eslint/no-require-imports -- Keep a static fallback on older native builds.
   ? require("lottie-react-native").default : null;
 
