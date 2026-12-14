@@ -1,4 +1,3 @@
-import { settingsShape } from "@/theme/settingsShape";
 import { ManagementEntranceItem, useManagementEntranceProgress } from "@/components/animations/ManagementEntranceItem";
 import { SettingsCardEntranceContext } from "@/components/animations/SettingsCardEntrance";
 import { SectionLabel } from "@/components/SectionLabel";
@@ -40,16 +39,14 @@ function AnimatedSheetCard({ rows, theme, style, sectionLabel, progress, cardInd
   const cardStyle: StyleProp<ViewStyle> = [
     {
       marginHorizontal: 20,
-      borderRadius: 20,
       overflow: "hidden",
       marginBottom: 20,
       backgroundColor: theme.colors.surface,
       borderWidth: 0.5,
       borderColor: theme.colors.outlineVariant,
     },
-    expressive && { marginHorizontal: 16, borderRadius: 28, borderWidth: 0, padding: 4, marginBottom: 14 },
+    expressive && { marginHorizontal: 16, borderWidth: 0, padding: 4, marginBottom: 14 },
     style,
-    settingsShape(theme as ExtendedMD3Theme, "group"),
   ];
   const content = (
     <>

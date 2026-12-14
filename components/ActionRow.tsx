@@ -21,9 +21,9 @@ interface ActionRowProps {
   descriptionColor?: string;
   style?: StyleProp<ViewStyle>;
   iconContainerSize?: number;
-  iconRadius?: number;
   iconSize?: number;
   disabled?: boolean;
+  compactText?: boolean;
 }
 
 export function ActionRow({
@@ -40,9 +40,9 @@ export function ActionRow({
   descriptionColor,
   style,
   iconContainerSize = 36,
-  iconRadius = 10,
   iconSize = 20,
   disabled = false,
+  compactText = false,
 }: ActionRowProps) {
   const expressive = (theme as ExtendedMD3Theme).expressive;
   const color =
@@ -75,7 +75,6 @@ export function ActionRow({
         },
         expressive && {
           minHeight: 76,
-          borderRadius: 24,
           paddingHorizontal: 12,
         },
         style,
@@ -86,7 +85,6 @@ export function ActionRow({
         style={{
           width: expressive ? 44 : iconContainerSize,
           height: expressive ? 44 : iconContainerSize,
-          borderRadius: expressive ? 16 : iconRadius,
           overflow: "hidden",
           alignItems: "center",
           justifyContent: "center",
@@ -102,7 +100,7 @@ export function ActionRow({
       <View style={{ flex: 1, gap: 1 }}>
         <Text
           style={{
-            fontSize: expressive ? 16 : 14,
+            fontSize: compactText ? 13 : expressive ? 16 : 14,
             fontWeight: "700",
             color: labelColor ?? theme.colors.onSurface,
           }}
@@ -111,7 +109,7 @@ export function ActionRow({
         </Text>
         <Text
           style={{
-            fontSize: 12,
+            fontSize: compactText ? 11 : 12,
             color: descriptionColor ?? theme.colors.onSurfaceVariant,
           }}
         >

@@ -133,7 +133,7 @@ export async function installUpdate(
 export function setActive(appPackage: string, id: string): Promise<UpdateRecord[]> {
   return serial(async () => {
     const records = await listUpdates(appPackage);
-    if (!records.some(record => record.id === id)) throw new Error("This update has been deleted");
+    if (!records.some(record => record.id === id)) throw new Error("This bundle has been deleted");
     const next = records.map(record => ({ ...record, active: record.id === id }));
     await saveRecords(appPackage, next);
     return next;
@@ -143,7 +143,7 @@ export function setActive(appPackage: string, id: string): Promise<UpdateRecord[
 export function setPinned(appPackage: string, id: string, pinned: boolean): Promise<UpdateRecord[]> {
   return serial(async () => {
     const records = await listUpdates(appPackage);
-    if (!records.some(record => record.id === id)) throw new Error("This update has been deleted");
+    if (!records.some(record => record.id === id)) throw new Error("This bundle has been deleted");
     const next = records.map(record => record.id === id ? { ...record, pinned } : record);
     await saveRecords(appPackage, next);
     return next;

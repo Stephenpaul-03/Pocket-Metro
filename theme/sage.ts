@@ -22,7 +22,7 @@ export function sageTheme(
   return {
     ...base,
     expressive: true,
-    roundness: 6,
+    roundness: 0,
     fonts: fonts as typeof base.fonts,
     colors: {
       ...base.colors,

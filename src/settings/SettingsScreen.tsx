@@ -32,14 +32,14 @@ export function SettingsScreen() {
   const [panel, setPanel] = React.useState<"appearance" | "about" | null>(null);
   const [destination, setDestination] = React.useState<InformationDestination | null>(null);
   return <View style={{ flex: 1, backgroundColor: theme.colors.background, paddingTop: insets.top }}>
-    <View style={{ paddingLeft: 16 + insets.left, paddingRight: 16 + insets.right, paddingVertical: 14, flexDirection: "row", alignItems: "center", gap: 12 }}>
-      <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => navigation.goBack()} style={{ padding: 12, borderRadius: 24 }}>
+    <View style={{ paddingLeft: 16 + insets.left, paddingRight: 16 + insets.right, paddingTop: 8, paddingBottom: 4, flexDirection: "row", alignItems: "center", gap: 12 }}>
+      <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => navigation.goBack()} style={{ padding: 12 }}>
         <Icon name="arrow-left" size={24} color={theme.colors.onSurface} />
       </Pressable>
       <Text variant="headlineSmall" accessibilityRole="header" style={{ fontWeight: "800" }}>Settings</Text>
     </View>
     <ScrollView style={{ flex: 1 }}
-      contentContainerStyle={{ alignSelf: "center", width: "100%", maxWidth: 760, paddingTop: 20,
+      contentContainerStyle={{ alignSelf: "center", width: "100%", maxWidth: 760, paddingTop: 6,
         paddingLeft: 20 + insets.left, paddingRight: 20 + insets.right, paddingBottom: insets.bottom + 32, gap: 22 }}>
       <SettingsCardEntranceProvider>
         <PermissionSettings />
@@ -77,7 +77,7 @@ function AppearanceSettings() {
             const selected = activeMode === option.id;
             return <Pressable key={option.id} accessibilityRole="button" accessibilityLabel={`${option.label} theme`}
               accessibilityState={{ selected }} onPress={() => option.id === "system" ? mode.resetToSystem() : mode.setMode(option.id)}
-              style={{ flex: 1, alignItems: "center", gap: 6, paddingVertical: 12, paddingHorizontal: 8, borderRadius: 12, borderWidth: 1,
+              style={{ flex: 1, alignItems: "center", gap: 6, paddingVertical: 12, paddingHorizontal: 8, borderWidth: 1,
                 borderColor: selected ? theme.colors.secondary : theme.colors.outlineVariant, backgroundColor: theme.colors.background }}>
               <Icon name={option.icon} size={18} color={selected ? theme.colors.onSecondaryContainer : theme.colors.onSurfaceVariant} />
               <Text style={{ fontSize: 12, fontWeight: selected ? "600" : "400" }}>{option.label}</Text>
@@ -93,10 +93,10 @@ function AppearanceSettings() {
           {(Object.entries(THEME_PRESETS) as [ThemeId, (typeof THEME_PRESETS)[ThemeId]][]).map(([id, preset]) => (
             <Pressable key={id} accessibilityRole="radio" accessibilityLabel={preset.label} accessibilityState={{ checked: themeId === id }}
               aria-checked={themeId === id} onPress={() => setThemeId(id)}
-              style={{ width: gridWidth > 16 ? Math.floor((gridWidth - 16) / 3) : "30%", padding: 12, alignItems: "center", gap: 8, borderRadius: 12, borderWidth: 1,
+              style={{ width: gridWidth > 16 ? Math.floor((gridWidth - 16) / 3) : "30%", padding: 12, alignItems: "center", gap: 8, borderWidth: 1,
                 borderColor: themeId === id ? theme.colors.primary : theme.colors.outlineVariant,
                 backgroundColor: themeId === id ? theme.colors.primaryContainer : theme.colors.background }}>
-              <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: preset.primarySeed, alignItems: "center", justifyContent: "center" }}>
+              <View style={{ width: 28, height: 28, backgroundColor: preset.primarySeed, alignItems: "center", justifyContent: "center" }}>
                 {themeId === id ? <Icon name="check" size={14} color="#FFFFFF" /> : null}
               </View>
               <Text numberOfLines={1} style={{ fontSize: 12, color: themeId === id ? theme.colors.onPrimaryContainer : theme.colors.onSurface }}>{preset.label}</Text>

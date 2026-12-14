@@ -212,7 +212,6 @@ export function UniversalSearchBar({
           accessibilityRole="button"
           onPress={onPillPress}
           style={({ pressed }) => ({
-            borderRadius: 999,
             borderWidth: 1,
             borderColor: theme.colors.outline,
             backgroundColor: theme.colors.surface,
@@ -250,7 +249,7 @@ export function UniversalSearchBar({
           onPress={collapse}
           style={({ pressed }) => [
             styles.closeButton,
-            theme.expressive && { width: 44, height: 44, borderRadius: 22 },
+            theme.expressive && { width: 44, height: 44 },
             pressed && { opacity: 0.62 },
           ]}
         >
@@ -272,7 +271,6 @@ const styles = StyleSheet.create({
   },
   closeButton: {
     alignItems: "center",
-    borderRadius: 17,
     height: 34,
     justifyContent: "center",
     width: 34,
@@ -285,7 +283,6 @@ const styles = StyleSheet.create({
   },
   container: {
     alignItems: "center",
-    borderRadius: 15,
     flexDirection: "row",
     gap: 10,
     height: 56,

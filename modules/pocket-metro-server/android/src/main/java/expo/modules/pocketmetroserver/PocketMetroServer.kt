@@ -217,5 +217,7 @@ internal class PocketMetroServer(private val directory: File, port: Int, appLabe
     }
 
     fun logEntries(): List<Map<String, Any>> = synchronized(entries) { entries.toList() }
+
+    fun clearLog() = synchronized(entries) { entries.clear() }
   }
 }

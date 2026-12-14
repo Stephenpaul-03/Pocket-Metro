@@ -18,6 +18,7 @@ interface PocketMetroModule {
   isRunning(): boolean;
   getState(): ServerState;
   getServerLog(): ServerLogEntry[];
+  clearServerLog?(): void;
   pickBundle(initialUri: string | null): Promise<PickedBundle | null>;
   notificationsEnabled(): boolean;
   openNotificationSettings(): Promise<void>;

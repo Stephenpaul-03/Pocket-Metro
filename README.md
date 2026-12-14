@@ -9,7 +9,7 @@ It's useful for checking a UI fix on a real device, sharing a preview with a tes
 1. Export the Android JavaScript bundle and assets from your Expo project and copy the ZIP to the phone.
 2. Pocket Metro checks the archive and stores its files on the phone under the selected app.
 3. **Serve** starts a small HTTP server on loopback, starting with port 8081. **Open** launches the selected debug app with the running server URL. The installed debug build requests the bundle and assets from that address. Expo development builds can also request a launch manifest.
-4. To try another export, select its bundle in Pocket Metro and reload the target app. Use **Server log** to see server activity and **Stop** when you're done.
+4. To try another export, select its bundle in Pocket Metro and reload the target app. Use **Server Output** to see server activity and **Stop** when you're done.
 
 The server listens on the phone's loopback address, which is reachable from apps on that phone. The console shows server startup, HTTP requests, and app messages sent to Metro’s `/hot` log socket. Standard production exports do not forward JavaScript console output. For compatible Expo projects that need forwarded console logs, add `--dev` to the export command. This workflow uses a static export and a manual reload. For live editing and Fast Refresh, use your project's normal Metro development server.
 
@@ -35,7 +35,7 @@ Use a fresh output directory and copy `update.zip` to the phone. The ZIP needs t
 ### 3. Load the update
 
 1. In Pocket Metro, select the target under **Debug app**.
-2. Tap **Add update** and choose the ZIP. Select the bundle you want to serve from **Updates**.
+2. Tap **Add bundle** and choose the ZIP. Select the bundle you want to serve from **Bundles**.
 3. Tap **Serve**, then **Open**. If the Expo launcher asks for a URL, enter `http://127.0.0.1:<port>` using the port shown in the status row. For a React Native debug build, set its dev-server host to the same address and reload.
 
 Keep the export compatible with the native dependencies and configuration already built into the target APK. If a change adds a native module or changes Android permissions or native configuration, rebuild the target APK first. Pocket Metro is intended for Android development builds and on-device testing.
@@ -45,7 +45,7 @@ Keep the export compatible with the native dependencies and configuration alread
 - **Keep a known-good build.** Pin it from the bundle menu. Pinned bundles stay at the top and are kept when new imports prune older unpinned bundles. The app keeps up to ten unpinned bundles per target.
 - **Remove a bundle.** Use **Delete bundle** from the same menu. You can undo the deletion during the on-screen undo period.
 - **Target missing from Debug app.** Check that you installed a launchable, debuggable build on the same phone.
-- **Launcher or assets fail to load.** Confirm the server is running, check the localhost URL, then use **Server log** to see whether the target requested the manifest, bundle, and assets. Check that the ZIP includes the asset map and all referenced files.
+- **Launcher or assets fail to load.** Confirm the server is running, check the localhost URL, then use **Server Output** to see whether the target requested the manifest, bundle, and assets. Check that the ZIP includes the asset map and all referenced files.
 - **Server notification missing.** Check **Settings → Permissions** for the Android notification permission.
 
 ## Develop Pocket Metro

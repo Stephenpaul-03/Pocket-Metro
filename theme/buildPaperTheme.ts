@@ -705,7 +705,7 @@ export function buildPaperTheme(input: BuildPaperThemeInput): ExtendedMD3Theme {
 
   return {
     ...baseTheme,
-    roundness: 12,
+    roundness: 0,
     colors: merged,
     fonts: paperFonts,
     semantic,

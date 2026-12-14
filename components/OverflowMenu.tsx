@@ -23,10 +23,11 @@ const screenGutter = 12;
 
 type AnchorLayout = { x: number; y: number; width: number; height: number; availableWidth: number; availableHeight: number };
 
-export function OverflowMenu({ actions, label = "More actions", icon = "dots-vertical" }: {
+export function OverflowMenu({ actions, label = "More actions", icon = "dots-vertical", compact = false }: {
   actions: readonly MenuAction[];
   label?: string;
   icon?: IconSource;
+  compact?: boolean;
 }) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -103,7 +104,7 @@ export function OverflowMenu({ actions, label = "More actions", icon = "dots-ver
   return (
     <>
       <IconButton ref={trigger} icon={icon} accessibilityLabel={label} accessibilityState={{ expanded: open }}
-        disabled={actions.length === 0} onPress={() => setOpen(true)} />
+        style={[styles.trigger, compact && styles.compactTrigger]} disabled={actions.length === 0} onPress={() => setOpen(true)} />
       {open ? (
         <Portal>
           <View style={StyleSheet.absoluteFill} accessibilityViewIsModal onAccessibilityEscape={close} pointerEvents="box-none">
@@ -122,8 +123,10 @@ export function OverflowMenu({ actions, label = "More actions", icon = "dots-ver
 }
 
 const styles = StyleSheet.create({
+  trigger: { borderRadius: 0 },
+  compactTrigger: { margin: 0 },
   menu: { position: "absolute" },
   options: { gap: optionGap },
-  option: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 14, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 16 },
+  option: { borderWidth: StyleSheet.hairlineWidth, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 16 },
   label: { flex: 1 },
 });

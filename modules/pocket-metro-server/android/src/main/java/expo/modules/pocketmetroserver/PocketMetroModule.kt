@@ -67,6 +67,7 @@ class PocketMetroModule : Module() {
     Function("isRunning") { PocketMetroService.isRunning }
     Function("getState") { PocketMetroService.state.toMap() }
     Function("getServerLog") { PocketMetroServer.logEntries() }
+    Function("clearServerLog") { PocketMetroServer.clearLog() }
 
     AsyncFunction("pickBundle") { initialUri: String?, promise: Promise ->
       check(pendingPicker == null) { "The bundle picker is already open" }

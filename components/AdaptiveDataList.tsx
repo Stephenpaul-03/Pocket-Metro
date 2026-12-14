@@ -22,7 +22,7 @@ export function AdaptiveDataList<Item>({ rows, columns, getKey, rowActions, sele
   selection?: Selection;
   compact?: {
     detail: (item: Item) => string;
-    badge: (item: Item) => string | undefined;
+    badges: (item: Item) => React.ReactNode;
     selected: (item: Item) => boolean;
     onPress: (item: Item) => void;
     disabled?: boolean;
@@ -70,17 +70,15 @@ export function AdaptiveDataList<Item>({ rows, columns, getKey, rowActions, sele
   if (compact) {
     return <View>{rows.map(item => {
       const label = String(primary.value(item));
-      const badge = compact.badge(item);
       return (
-        <View key={getKey(item)} style={[styles.listRow, { borderBottomColor: colors.outlineVariant }]}>
+        <View key={getKey(item)} style={[styles.listRow, styles.compactRow, { borderBottomColor: colors.outline }]}>
           <Pressable accessibilityRole="button" accessibilityState={{ selected: compact.selected(item) }}
             disabled={compact.disabled} onPress={() => compact.onPress(item)} style={styles.details}>
             <Text variant="titleMedium">{label}</Text>
             <Text variant="bodySmall" style={{ color: colors.onSurfaceVariant }}>{compact.detail(item)}</Text>
           </Pressable>
-          {badge ? <Text variant="labelSmall" style={{ color: colors.onSecondaryContainer,
-            backgroundColor: colors.secondaryContainer, borderRadius: 12, paddingHorizontal: 8, paddingVertical: 4 }}>{badge}</Text> : null}
-          {rowActions ? <OverflowMenu label={`Actions for ${label}`} actions={rowActions(item)} /> : null}
+          {compact.badges(item)}
+          {rowActions ? <OverflowMenu label={`Actions for ${label}`} actions={rowActions(item)} compact /> : null}
         </View>
       );
     })}</View>;
@@ -154,7 +152,7 @@ function selectionButton(selection: Selection, key: string, label: string, check
 
 function SelectionButton({ label, checked, onPress }: { label: string; checked: boolean | "mixed"; onPress: () => void }) {
   return <IconButton icon={checked === "mixed" ? "minus-box" : checked ? "checkbox-marked" : "checkbox-blank-outline"}
-    accessibilityRole="checkbox" accessibilityLabel={label} accessibilityState={{ checked }} size={20} onPress={onPress} />;
+    style={{ borderRadius: 0 }} accessibilityRole="checkbox" accessibilityLabel={label} accessibilityState={{ checked }} size={20} onPress={onPress} />;
 }
 
 const styles = StyleSheet.create({
@@ -162,5 +160,6 @@ const styles = StyleSheet.create({
   selectionSlot: { width: 52 },
   actionSlot: { width: 52, alignItems: "flex-end" },
   listRow: { flexDirection: "row", alignItems: "center", minHeight: 48, gap: 8, borderBottomWidth: StyleSheet.hairlineWidth },
+  compactRow: { paddingStart: 16, paddingEnd: 8, borderBottomWidth: 1 },
   details: { flex: 1, minWidth: 0, paddingVertical: 8, gap: 2 },
 });

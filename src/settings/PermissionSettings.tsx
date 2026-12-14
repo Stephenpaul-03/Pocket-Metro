@@ -2,7 +2,7 @@ import React from "react";
 import { AppState } from "react-native";
 import { useTheme } from "react-native-paper";
 import { ActionRow } from "@/components/ActionRow";
-import { DesignText as Text } from "@/components/DesignText";
+import { StatusBadge } from "@/components/StatusBadge";
 import { SheetCard } from "@/components/SheetCard";
 import { toast } from "@/components/toast/ToastProvider";
 import PocketMetro from "@/modules/pocket-metro-server";
@@ -28,14 +28,8 @@ export function PermissionSettings() {
         onPress={() => {
           void PocketMetro.openNotificationSettings().catch(() => toast.error("Could not open notification settings."));
         }}
-        rightElement={
-          <Text variant="labelSmall" accessibilityLiveRegion="polite"
-            style={{ color: notificationsEnabled ? theme.colors.onSecondaryContainer : theme.colors.onSurfaceVariant,
-              backgroundColor: notificationsEnabled ? theme.colors.secondaryContainer : theme.colors.surfaceVariant,
-              borderRadius: 12, paddingHorizontal: 8, paddingVertical: 4 }}>
-            {notificationsEnabled ? "Allowed" : "Off"}
-          </Text>
-        }
+        rightElement={<StatusBadge label={notificationsEnabled ? "Allowed" : "Off"}
+          tone={notificationsEnabled ? "success" : "neutral"} announce />}
       />
     </SheetCard>
   );

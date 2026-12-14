@@ -11,6 +11,6 @@ export function SettingsSheetHandle() {
   const tablet = useTabletLayout();
   if (embedded || tablet) return null;
   return <View style={{ alignItems: "center", paddingTop: 10 }}>
-    <View style={{ width: 42, height: 4, borderRadius: 999, backgroundColor: theme.colors.outlineVariant }} />
+    <View style={{ width: 42, height: 4, backgroundColor: theme.colors.outlineVariant }} />
   </View>;
 }

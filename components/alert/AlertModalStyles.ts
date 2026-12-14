@@ -4,7 +4,6 @@ export const styles = StyleSheet.create({
   modalContainer: {
     alignSelf: "center",
     maxWidth: "95%",
-    borderRadius: 18,
     borderWidth: StyleSheet.hairlineWidth,
     overflow: "hidden",
   },
@@ -13,8 +12,6 @@ export const styles = StyleSheet.create({
     margin: 0,
   },
   sheetContainer: {
-    borderTopLeftRadius: 40,
-    borderTopRightRadius: 40,
     borderTopWidth: StyleSheet.hairlineWidth,
     overflow: "hidden",
   },
@@ -26,7 +23,6 @@ export const styles = StyleSheet.create({
   dragHandle: {
     width: 36,
     height: 4,
-    borderRadius: 2,
   },
   header: {
     flexDirection: "row",
@@ -47,7 +43,6 @@ export const styles = StyleSheet.create({
   headerIcon: {
     width: 34,
     height: 34,
-    borderRadius: 10,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -75,20 +70,17 @@ export const styles = StyleSheet.create({
   },
   actionButton: {
     flex: 1,
-    borderRadius: 12,
   },
   // Tertiary gets a tinted border to distinguish it from plain cancel
   tertiaryButton: {
     borderWidth: 1.5,
   },
   confirmButton: {
-    borderRadius: 12,
   },
 
   // ── Slide control ────────────────────────────────────────
   slideWrapper: {
     height: 56,
-    borderRadius: 14,
     overflow: "hidden",
     justifyContent: "center",
   },
@@ -98,12 +90,10 @@ export const styles = StyleSheet.create({
   // Full-track tint layer
   slideTrack: {
     ...StyleSheet.absoluteFillObject,
-    borderRadius: 14,
   },
   // Full-width overlay translated left; peeks in from behind the thumb as progress grows
   slideFill: {
     ...StyleSheet.absoluteFillObject,
-    borderRadius: 14,
   },
   // Centred label
   slideLabelWrap: {
@@ -129,7 +119,6 @@ export const styles = StyleSheet.create({
     position: "absolute",
     left: 4,
     top: 6,
-    borderRadius: 10,
     alignItems: "center",
     justifyContent: "center",
   },

@@ -152,7 +152,6 @@ function SlideConfirmControl({
         accessibilityLabel={`${label}: slide right to confirm`}
         style={[
           styles.slideWrapper,
-          expressive && { borderRadius: 28 },
           disabled && styles.slideWrapperDisabled,
         ]}
       >
@@ -160,7 +159,6 @@ function SlideConfirmControl({
           style={[
             styles.slideTrack,
             {
-              borderRadius: expressive ? 28 : 14,
               backgroundColor: buttonColor,
               opacity: 0.14,
             },
@@ -171,7 +169,6 @@ function SlideConfirmControl({
           style={[
             styles.slideFill,
             {
-              borderRadius: expressive ? 28 : 14,
               backgroundColor: buttonColor,
               opacity: 0.22,
             },
@@ -208,7 +205,6 @@ function SlideConfirmControl({
             {
               width: THUMB_SIZE,
               height: THUMB_SIZE,
-              borderRadius: expressive ? 22 : 10,
               backgroundColor: buttonColor,
             },
             thumbMotion,
@@ -334,15 +330,7 @@ function AlertModalContent({
           backgroundColor: modalBackgroundColor,
           width: isMobile ? undefined : modalWidth,
           maxHeight,
-          ...(expressive
-            ? {
-                borderWidth: 0,
-                borderRadius: isMobile ? 0 : 32,
-                ...(isMobile
-                  ? { borderTopLeftRadius: 40, borderTopRightRadius: 40 }
-                  : {}),
-              }
-            : {}),
+          ...(expressive ? { borderWidth: 0 } : {}),
         },
       ]}
     >
@@ -379,7 +367,7 @@ function AlertModalContent({
             style={[
               styles.headerIcon,
               { backgroundColor: tone.iconBg },
-              expressive && { width: 48, height: 48, borderRadius: 18 },
+              expressive && { width: 48, height: 48 },
             ]}
           >
             <MaterialCommunityIcons
@@ -456,7 +444,6 @@ function AlertModalContent({
                   style={[
                     styles.actionButton,
                     expressive && {
-                      borderRadius: 28,
                       borderWidth: 0,
                       backgroundColor: tonalButtonSurface(theme),
                     },
@@ -483,7 +470,6 @@ function AlertModalContent({
                   style={[
                     styles.actionButton,
                     styles.tertiaryButton,
-                    expressive && { borderRadius: 28 },
                   ]}
                   contentStyle={[
                     styles.actionButtonContent,
@@ -515,7 +501,7 @@ function AlertModalContent({
               mode="contained"
               onPress={onConfirm}
               disabled={confirmDisabled}
-              style={[styles.confirmButton, expressive && { borderRadius: 28 }]}
+              style={styles.confirmButton}
               contentStyle={[
                 styles.actionButtonContent,
                 expressive && { minHeight: 56 },

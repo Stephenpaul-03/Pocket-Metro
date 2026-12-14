@@ -1,6 +1,6 @@
 import React from "react";
-import { FlatList, Image, Keyboard, StyleSheet, View, useWindowDimensions } from "react-native";
-import { Button, Checkbox, RadioButton, useTheme } from "react-native-paper";
+import { FlatList, Image, Keyboard, Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
+import { Button, Icon, useTheme } from "react-native-paper";
 import { DesignText as Text } from "@/components/DesignText";
 import { UniversalSearchBar } from "@/components/UniversalSearchBar";
 import { AnimatedPaperModal } from "@/components/modal/modal";
@@ -59,7 +59,7 @@ export function SearchablePicker(props: PickerSelection & {
       <View style={styles.content}>
         <View style={styles.header}>
           <ModalCloseButton onPress={close} />
-          <Text variant="headlineSmall" accessibilityRole="header" style={styles.option}>{title}</Text>
+          <Text variant="headlineSmall" accessibilityRole="header" style={styles.title}>{title}</Text>
         </View>
         <UniversalSearchBar value={query} onChangeText={setQuery} bg={colors.surfaceVariant} placeholder={searchPlaceholder} />
         <FlatList
@@ -72,18 +72,19 @@ export function SearchablePicker(props: PickerSelection & {
               {search ? "No matching options" : "No options available"}
             </Text>
           }
-          renderItem={({ item }) => (
-            <View style={styles.row}>
-              {item.iconUri ? <Image source={{ uri: item.iconUri }} style={styles.icon} /> : null}
-              {props.multiple ? (
-                <Checkbox.Item label={item.label} status={draft.includes(item.key) ? "checked" : "unchecked"}
-                  disabled={item.disabled} onPress={() => choose(item.key)} style={styles.option} />
-              ) : (
-                <RadioButton.Item position="trailing" label={item.label} value={item.key} status={props.value === item.key ? "checked" : "unchecked"}
-                  disabled={item.disabled} onPress={() => choose(item.key)} style={styles.option} />
-              )}
-            </View>
-          )}
+          renderItem={({ item }) => {
+            const checked = props.multiple ? draft.includes(item.key) : props.value === item.key;
+            return (
+              <Pressable accessibilityRole={props.multiple ? "checkbox" : "radio"} accessibilityLabel={item.label}
+                accessibilityState={{ checked, disabled: item.disabled }} disabled={item.disabled} onPress={() => choose(item.key)}
+                style={({ pressed }) => [styles.row, (pressed || item.disabled) && styles.dimmed]}>
+                {item.iconUri ? <Image source={{ uri: item.iconUri }} style={styles.icon} accessible={false} /> : null}
+                <Text variant="bodyLarge" style={styles.optionLabel}>{item.label}</Text>
+                <Icon source={checked ? "checkbox-marked" : "checkbox-blank-outline"} size={24}
+                  color={checked ? colors.primary : colors.onSurfaceVariant} />
+              </Pressable>
+            );
+          }}
         />
         {props.multiple ? (
           <Button mode="contained" onPress={() => { props.onChange([...draft]); close(); }}>Apply</Button>
@@ -95,9 +96,11 @@ export function SearchablePicker(props: PickerSelection & {
 
 const styles = StyleSheet.create({
   content: { padding: 20, gap: 12, flexShrink: 1, minHeight: 0 },
-  row: { flexDirection: "row", alignItems: "center" },
-  icon: { width: 28, height: 28, borderRadius: 7, marginLeft: 8 },
-  option: { flex: 1, paddingHorizontal: 8 },
+  row: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 52, paddingVertical: 8 },
+  dimmed: { opacity: 0.55 },
+  icon: { width: 28, height: 28 },
+  optionLabel: { flex: 1, minWidth: 0 },
+  title: { flex: 1, paddingHorizontal: 8 },
   empty: { padding: 16, textAlign: "center" },
   header: { flexDirection: "row", alignItems: "center", gap: 10 },
 });

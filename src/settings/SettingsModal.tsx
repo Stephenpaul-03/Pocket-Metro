@@ -6,19 +6,20 @@ import { AnimatedPaperModal } from "@/components/modal/modal";
 import { ModalCloseButton } from "@/components/modal/ModalCloseButton";
 import { SettingsSheetHandle } from "@/components/modal/SheetHandle";
 
-export function SettingsModal({ visible, onDismiss, title, children, dismissable = true, zIndex }: {
+export function SettingsModal({ visible, onDismiss, title, children, dismissable = true, zIndex, squareCorners = false }: {
   visible: boolean;
   onDismiss: () => void;
   title: string;
   children?: React.ReactNode;
   dismissable?: boolean;
   zIndex?: number;
+  squareCorners?: boolean;
 }) {
   const { colors } = useTheme();
   return (
     <AnimatedPaperModal visible={visible} onDismiss={onDismiss} presentation="sheet" dismissable={dismissable}
       zIndex={zIndex}
-      contentContainerStyle={[styles.panel, { backgroundColor: colors.background }]}>
+      contentContainerStyle={[styles.panel, { backgroundColor: colors.background }, squareCorners && styles.square]}>
       <SettingsSheetHandle />
       <View style={styles.header}>
         <ModalCloseButton disabled={!dismissable} onPress={onDismiss} />
@@ -33,6 +34,7 @@ export function SettingsModal({ visible, onDismiss, title, children, dismissable
 
 const styles = StyleSheet.create({
   panel: { maxHeight: "92%", overflow: "hidden" },
+  square: { borderRadius: 0, borderTopLeftRadius: 0, borderTopRightRadius: 0 },
   header: { flexDirection: "row", alignItems: "center", paddingHorizontal: 20, paddingTop: 16, paddingBottom: 12, gap: 12 },
   title: { flex: 1, fontSize: 24, lineHeight: 32, fontWeight: "800", letterSpacing: -1 },
   scroll: { flexGrow: 0, flexShrink: 1, minHeight: 0 },
