@@ -17,7 +17,8 @@ export const information = {
 
 const repository = "https://github.com/Stephenpaul-03/Pocket-Metro";
 const issues = `${repository}/issues`;
-const supportGuide = { label: "Read the troubleshooting guide", icon: "book-open-outline", url: `${repository}/blob/main/docs/testing.md` };
+const website = "https://stephenpaul-03.github.io/Zero/pages/pocket-metro";
+const supportGuide = { label: "Read the support guide", icon: "book-open-outline", url: `${website}/support/` } as const;
 const informationContent = {
   app: {
     sections: [
@@ -26,8 +27,8 @@ const informationContent = {
       { title: "Supported exports", body: "Import a ZIP from an Expo export that includes its Android JavaScript bundle, metadata, and referenced assets." },
     ],
     actions: [
-      { label: "Read about Pocket Metro", icon: "open-in-new", url: `${repository}#how-it-works` },
-      { label: "Read the setup guide", icon: "book-open-page-variant-outline", url: `${repository}#try-an-update` },
+      { label: "Read about Pocket Metro", icon: "open-in-new", url: `${website}/about/` },
+      { label: "Read the setup guide", icon: "book-open-page-variant-outline", url: `${website}/setup-guide/` },
       { label: "View project", icon: "github", url: repository },
     ],
   },
@@ -45,7 +46,7 @@ const informationContent = {
       { title: "Local server", body: "The server listens on the phone’s loopback interface. Imported bundles can be served offline. The debug app has its own network behavior." },
       { title: "Server output", body: "Recent server activity stays in memory on the device. You can select and copy the output when troubleshooting." },
     ],
-    actions: [{ label: "Read how the server works", icon: "open-in-new", url: `${repository}#how-it-works` }],
+    actions: [{ label: "Read the privacy policy", icon: "open-in-new", url: `${website}/privacy-policy/` }],
   },
   licenses: {
     sections: [
@@ -54,14 +55,14 @@ const informationContent = {
       { title: "Fonts", body: "Figtree and Bebas Neue are available under the SIL Open Font License." },
     ],
     actions: [
-      { label: "View third-party notices", icon: "open-in-new", url: `${repository}/blob/main/THIRD_PARTY_NOTICES.md` },
+      { label: "Read open source licenses", icon: "open-in-new", url: `${website}/open-source-licenses/` },
       { label: "View license", icon: "file-document-outline", url: `${repository}/blob/main/LICENSE` },
     ],
   },
   support: {
     sections: [{ title: "Support Pocket Metro", body: "Star the project on GitHub, share it with other Expo developers, or contribute a fix." }],
     actions: [{ label: "Star the project", icon: "star-outline", url: repository },
-      { label: "Read the contribution guide", icon: "book-open-outline", url: `${repository}/blob/main/CONTRIBUTING.md` }],
+      supportGuide],
   },
   issue: {
     sections: [

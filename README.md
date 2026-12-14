@@ -4,6 +4,8 @@ Pocket Metro lets you test JavaScript and asset updates to your Expo app on an A
 
 It's useful for checking a UI fix on a real device, sharing a preview with a tester who already has the debug APK, or switching between two builds to compare their behavior. Once the ZIP is on the phone, Pocket Metro can serve it offline. The target app still needs internet access for any features that depend on it.
 
+Read the [setup guide](https://stephenpaul-03.github.io/Zero/pages/pocket-metro/setup-guide/), [privacy policy](https://stephenpaul-03.github.io/Zero/pages/pocket-metro/privacy-policy/), [open source licenses](https://stephenpaul-03.github.io/Zero/pages/pocket-metro/open-source-licenses/), and [support guide](https://stephenpaul-03.github.io/Zero/pages/pocket-metro/support/).
+
 ## How it works
 
 1. Export the Android JavaScript bundle and assets from your Expo project and copy the ZIP to the phone.
