@@ -55,7 +55,7 @@ function storageFixture(t) {
     },
     '@/modules/pocket-metro-server': server,
   })('src/updates/index.ts');
-  const importBundle = index => updates.installUpdate(String(index), appPackage, async () => false);
+  const importBundle = (index, name) => updates.installUpdate(String(index), appPackage, async () => false, name);
   return { updates, server, importBundle };
 }
 
@@ -92,4 +92,19 @@ test('deleting a served pinned bundle stops serving it and removes its files', a
   assert.equal(server.state.updateId, null);
   await assert.rejects(fs.access(updates.updateDirectory(appPackage, first.id)), { code: 'ENOENT' });
   await fs.access(updates.updateDirectory(appPackage, second.id));
+});
+
+test('remembers the import filename and backfills it when a legacy bundle is reimported', async t => {
+  const { updates, importBundle } = storageFixture(t);
+  const legacy = await importBundle(1);
+  const fresh = await importBundle(2, 'Kage test v2.zip');
+
+  assert.equal(updates.updateName(legacy), '0000001');
+  assert.equal(updates.updateName(fresh), 'Kage test v2.zip');
+  assert.equal(updates.updateName(await importBundle(1, 'Kage test v1.zip')), 'Kage test v1.zip');
+
+  const records = await updates.listUpdates(appPackage);
+  assert.equal(records.length, 2);
+  assert.equal(records.find(record => record.id === legacy.id).active, true);
+  assert.equal(records.find(record => record.id === legacy.id).archiveName, 'Kage test v1.zip');
 });

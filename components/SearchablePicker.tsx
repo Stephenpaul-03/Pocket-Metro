@@ -4,6 +4,7 @@ import { Button, Checkbox, RadioButton, useTheme } from "react-native-paper";
 import { DesignText as Text } from "@/components/DesignText";
 import { UniversalSearchBar } from "@/components/UniversalSearchBar";
 import { AnimatedPaperModal } from "@/components/modal/modal";
+import { ModalCloseButton } from "@/components/modal/ModalCloseButton";
 import { SettingsSheetHandle } from "@/components/modal/SheetHandle";
 
 export type PickerOption = { key: string; label: string; iconUri?: string; disabled?: boolean };
@@ -56,7 +57,10 @@ export function SearchablePicker(props: PickerSelection & {
       contentContainerStyle={{ backgroundColor: colors.surface, maxWidth: 520, alignSelf: "center" }}>
       <SettingsSheetHandle />
       <View style={styles.content}>
-        <Text variant="headlineSmall" accessibilityRole="header">{title}</Text>
+        <View style={styles.header}>
+          <ModalCloseButton onPress={close} />
+          <Text variant="headlineSmall" accessibilityRole="header" style={styles.option}>{title}</Text>
+        </View>
         <UniversalSearchBar value={query} onChangeText={setQuery} bg={colors.surfaceVariant} placeholder={searchPlaceholder} />
         <FlatList
           data={results}
@@ -75,20 +79,15 @@ export function SearchablePicker(props: PickerSelection & {
                 <Checkbox.Item label={item.label} status={draft.includes(item.key) ? "checked" : "unchecked"}
                   disabled={item.disabled} onPress={() => choose(item.key)} style={styles.option} />
               ) : (
-                <RadioButton.Item label={item.label} value={item.key} status={props.value === item.key ? "checked" : "unchecked"}
+                <RadioButton.Item position="trailing" label={item.label} value={item.key} status={props.value === item.key ? "checked" : "unchecked"}
                   disabled={item.disabled} onPress={() => choose(item.key)} style={styles.option} />
               )}
             </View>
           )}
         />
-        <View style={styles.actions}>
-          <Button mode={props.multiple ? "outlined" : "text"} style={props.multiple ? styles.splitAction : undefined} onPress={close}>
-            Cancel
-          </Button>
-          {props.multiple ? (
-            <Button mode="contained" style={styles.splitAction} onPress={() => { props.onChange([...draft]); close(); }}>Apply</Button>
-          ) : null}
-        </View>
+        {props.multiple ? (
+          <Button mode="contained" onPress={() => { props.onChange([...draft]); close(); }}>Apply</Button>
+        ) : null}
       </View>
     </AnimatedPaperModal>
   );
@@ -100,6 +99,5 @@ const styles = StyleSheet.create({
   icon: { width: 28, height: 28, borderRadius: 7, marginLeft: 8 },
   option: { flex: 1, paddingHorizontal: 8 },
   empty: { padding: 16, textAlign: "center" },
-  actions: { flexDirection: "row", justifyContent: "flex-end", gap: 8 },
-  splitAction: { flex: 1, minWidth: 0 },
+  header: { flexDirection: "row", alignItems: "center", gap: 10 },
 });

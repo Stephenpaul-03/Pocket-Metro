@@ -3,16 +3,17 @@ package expo.modules.pocketmetroserver
 import android.net.Uri
 import android.os.SystemClock
 import android.util.Log
-import fi.iki.elonen.NanoHTTPD
+import fi.iki.elonen.NanoWSD
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.ByteArrayInputStream
 import java.io.File
+import java.io.IOException
 import java.util.ArrayDeque
 import java.util.UUID
 
-internal class PocketMetroServer(private val directory: File, private val port: Int, appLabel: String) :
-  NanoHTTPD("127.0.0.1", port) {
+internal class PocketMetroServer(private val directory: File, port: Int, appLabel: String) :
+  NanoWSD("127.0.0.1", port) {
 
   private val index = JSONObject(File(directory, "serve-index.json").readText())
   private val bundlePath = index.getString("bundlePath")
@@ -20,15 +21,51 @@ internal class PocketMetroServer(private val directory: File, private val port: 
   private val assetPaths = index.getJSONObject("assets")
   private val meta = index.getJSONObject("meta")
   val shortSha: String = meta.optString("gitSha", "unknown").take(7)
-  private val manifest = buildManifest(appLabel)
+  private val manifest by lazy { buildManifest(appLabel) }
 
   override fun serve(session: IHTTPSession): Response {
+    if (isWebsocketRequested(session)) {
+      if (session.uri != "/hot") return plain(Response.Status.NOT_FOUND, "No route for this socket")
+      val origin = session.headers["origin"]
+      if (origin != null && origin != "http://127.0.0.1:$listeningPort") {
+        return plain(Response.Status.FORBIDDEN, "Expected a local client")
+      }
+    }
+    return super.serve(session)
+  }
+
+  override fun openWebSocket(handshake: IHTTPSession): WebSocket = object : WebSocket(handshake) {
+    override fun onOpen() = Unit
+    override fun onClose(code: WebSocketFrame.CloseCode?, reason: String?, initiatedByRemote: Boolean) = Unit
+    override fun onPong(pong: WebSocketFrame) = Unit
+    override fun onException(exception: IOException) = Unit
+
+    override fun onMessage(message: WebSocketFrame) {
+      if (message.opCode != WebSocketFrame.OpCode.Text) return
+      val text = message.textPayload
+      if (text.length > 32_768) return
+      val packet = runCatching { JSONObject(text) }.getOrNull() ?: return
+      if (packet.optString("type") != "log") return
+      val data = packet.optJSONArray("data") ?: return
+      val level = when (packet.optString("level")) {
+        "error" -> "ERROR"
+        "warn" -> "WARN"
+        "info" -> "INFO"
+        else -> "LOG"
+      }
+      val output = (0 until minOf(data.length(), 32)).joinToString(" ") { data.optString(it) }
+      if (output.isNotBlank()) writeLog(level, output.replace(ansiColor, "").take(8_192))
+    }
+  }
+
+  override fun serveHttp(session: IHTTPSession): Response {
     val startTime = SystemClock.elapsedRealtime()
     val path = session.uri
     val response = try {
       route(session, path)
     } catch (error: Exception) {
       Log.w("PocketMetro", "Could not serve request", error)
+      writeLog("ERROR", "Could not serve $path: ${error.message.orEmpty()}")
       plain(Response.Status.INTERNAL_ERROR, "Could not read the update")
     }
     if (session.method == Method.HEAD) {
@@ -39,11 +76,7 @@ internal class PocketMetroServer(private val directory: File, private val port: 
     response.addHeader("Cache-Control", "private, max-age=0")
     val elapsed = SystemClock.elapsedRealtime() - startTime
     val status = response.status.requestStatus
-    Log.i("PocketMetro", "${session.method} $path $status ${elapsed}ms")
-    synchronized(requests) {
-      if (requests.size == 100) requests.removeFirst()
-      requests.addLast(mapOf("method" to session.method.name, "path" to path, "status" to status, "ms" to elapsed))
-    }
+    writeLog(if (status >= 400) "WARN" else "INFO", "${session.method} $path $status ${elapsed}ms")
     return response
   }
 
@@ -78,7 +111,7 @@ internal class PocketMetroServer(private val directory: File, private val port: 
       config.put("name", meta.optString("appName", appLabel))
     }
     if (config.isNull("sdkVersion")) config.put("sdkVersion", "54.0.0")
-    val host = "127.0.0.1:$port"
+    val host = "127.0.0.1:$listeningPort"
     val appPackage = meta.optString("package", "unknown")
     val runtime = (config.optJSONObject("android")?.opt("runtimeVersion")
       ?: config.opt("runtimeVersion")).let { value ->
@@ -167,7 +200,22 @@ internal class PocketMetroServer(private val directory: File, private val port: 
   }
 
   companion object {
-    private val requests = ArrayDeque<Map<String, Any>>()
-    fun requestLog(): List<Map<String, Any>> = synchronized(requests) { requests.toList() }
+    private val entries = ArrayDeque<Map<String, Any>>()
+    private var nextId = 0
+    private val ansiColor = Regex("\u001B\\[[0-9;]*m")
+
+    fun writeLog(level: String, message: String) {
+      synchronized(entries) {
+        if (entries.size == 250) entries.removeFirst()
+        entries.addLast(mapOf("id" to nextId++, "time" to System.currentTimeMillis(), "level" to level, "message" to message))
+      }
+      when (level) {
+        "ERROR" -> Log.e("PocketMetro", message)
+        "WARN" -> Log.w("PocketMetro", message)
+        else -> Log.i("PocketMetro", message)
+      }
+    }
+
+    fun logEntries(): List<Map<String, Any>> = synchronized(entries) { entries.toList() }
   }
 }

@@ -1,0 +1,9 @@
+import React from "react";
+import { IconButton, useTheme } from "react-native-paper";
+
+export function ModalCloseButton({ onPress, disabled }: { onPress: () => void; disabled?: boolean }) {
+  const { dark } = useTheme();
+  return <IconButton icon="close" size={21} accessibilityLabel="Close" onPress={onPress} disabled={disabled}
+    containerColor={dark ? "#383838" : "#E4E4E4"} iconColor={dark ? "#FFFFFF" : "#252525"}
+    style={{ margin: 0, width: 44, height: 44, borderRadius: 22 }} />;
+}

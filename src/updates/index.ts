@@ -5,6 +5,7 @@ import { buildAssetPaths, object, readBundlePath, readUpdateMeta, type UpdateMet
 
 export type UpdateRecord = {
   id: string;
+  archiveName?: string;
   meta: UpdateMeta;
   size: number;
   installedAt: string;
@@ -20,6 +21,7 @@ const root = () => {
 };
 const appDirectory = (appPackage: string) => `${root()}${encodeURIComponent(appPackage)}/`;
 export const updateDirectory = (appPackage: string, id: string) => appDirectory(appPackage) + encodeURIComponent(id);
+export const updateName = (record: UpdateRecord) => record.archiveName ?? record.meta.commitMessage ?? shortSha(record);
 export const shortSha = (record: UpdateRecord) => record.meta.gitSha.slice(0, 7);
 
 let mutations: Promise<unknown> = Promise.resolve();
@@ -66,6 +68,7 @@ export async function installUpdate(
   uri: string,
   appPackage: string,
   confirmMismatch: (builtFor: string) => Promise<boolean>,
+  archiveName?: string,
 ): Promise<UpdateRecord | null> {
   const now = new Date();
   const stage = `${root()}.import-${now.getTime()}-${Math.random().toString(36).slice(2)}`;
@@ -93,13 +96,18 @@ export async function installUpdate(
       const existing = await listUpdates(appPackage);
       const duplicate = existing.find(record => record.id === id);
       const target = updateDirectory(appPackage, id);
-      if (duplicate && (await FileSystem.getInfoAsync(target + "/serve-index.json")).exists) return duplicate;
+      if (duplicate && (await FileSystem.getInfoAsync(target + "/serve-index.json")).exists) {
+        if (!archiveName || duplicate.archiveName) return duplicate;
+        const named = { ...duplicate, archiveName };
+        await saveRecords(appPackage, existing.map(item => item.id === id ? named : item));
+        return named;
+      }
       const previous = existing.filter(record => record.id !== id);
       let unpinnedSlots = MAX_UNPINNED_UPDATES - (duplicate?.pinned ? 0 : 1);
       const kept = previous.filter(item => item.pinned || unpinnedSlots-- > 0);
       const keptIds = new Set(kept.map(item => item.id));
       const record: UpdateRecord = {
-        id, meta, size, installedAt: now.toISOString(),
+        id, meta, size, archiveName, installedAt: now.toISOString(),
         active: duplicate?.active === true || !kept.some(item => item.active),
         pinned: duplicate?.pinned ?? false,
       };

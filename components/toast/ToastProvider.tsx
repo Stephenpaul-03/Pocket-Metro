@@ -44,7 +44,7 @@ function ToastBanner() {
     progress.stopAnimation();
     setContent({ message, type, icon });
     Animated.timing(progress, { toValue: 1, duration: 220, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
-    timer.current = setTimeout(hide, type === "error" ? 5000 : 2800);
+    timer.current = setTimeout(hide, 5000);
   }, [clearTimer, hide, progress]);
   useEffect(() => {
     globalShowToast = show;
