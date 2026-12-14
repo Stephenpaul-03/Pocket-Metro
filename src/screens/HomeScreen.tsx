@@ -1,10 +1,8 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import * as DocumentPicker from "expo-document-picker";
 import React from "react";
-import { AppState, PermissionsAndroid, Platform, ScrollView, View } from "react-native";
-import { ActivityIndicator, Button, useTheme } from "react-native-paper";
+import { AppState, PermissionsAndroid, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { ActivityIndicator, Button, Icon, useTheme } from "react-native-paper";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { ActionRow } from "@/components/ActionRow";
 import { AdaptiveDataList } from "@/components/AdaptiveDataList";
 import { ContentCard } from "@/components/ContentCard";
 import { DesignText as Text } from "@/components/DesignText";
@@ -14,16 +12,18 @@ import { SectionLabel } from "@/components/SectionLabel";
 import { AlertModal } from "@/components/alert/AlertModal";
 import { PermissionRequestModal } from "@/components/alert/PermissionRequestModal";
 import { UndoSnackbar } from "@/components/feedback/UndoSnackbar";
-import { Page } from "@/components/layout/Page";
 import { toast } from "@/components/toast/ToastProvider";
-import PocketMetro, { type DebuggableApp, type RequestLogEntry } from "@/modules/pocket-metro-server";
-import { deleteUpdate, installUpdate, listUpdates, setActive, setPinned, shortSha, updateDirectory, type UpdateRecord } from "@/src/updates";
+import PocketMetro, { type DebuggableApp } from "@/modules/pocket-metro-server";
+import { deleteUpdate, installUpdate, listUpdates, setActive, setPinned, shortSha, updateDirectory, updateName, type UpdateRecord } from "@/src/updates";
+
+import { ServerConsole } from "./ServerConsole";
 
 const SELECTED_APP = "pocket-metro.selected-app";
 const NOTIFICATION_PROMPT = "pocket-metro.notification-prompt";
 const PORT = 8081;
-const SERVER_URL = `http://127.0.0.1:${PORT}`;
-const updateColumns = [{ key: "message", label: "Commit", value: (update: UpdateRecord) => update.meta.commitMessage ?? "Untitled update" }] as const;
+const bundleLocation = (packageName: string) => `pocket-metro.bundle-location.${packageName}`;
+const LOG_BUTTON_HEIGHT = 44;
+const updateColumns = [{ key: "name", label: "Bundle", value: updateName }] as const;
 
 function relativeTime(isoDate: string) {
   const elapsed = Math.max(0, Date.now() - Date.parse(isoDate));
@@ -44,15 +44,15 @@ export function HomeScreen() {
   const [selectionReady, setSelectionReady] = React.useState(false);
   const [selectedPackage, setSelectedPackage] = React.useState<string | null>(null);
   const [updates, setUpdates] = React.useState<UpdateRecord[]>([]);
-  const [pickerOpen, setPickerOpen] = React.useState(false);
+  const [picker, setPicker] = React.useState<"app" | "bundle" | null>(null);
   const [progress, setProgress] = React.useState<string | null>(null);
   const [mismatch, setMismatch] = React.useState<Mismatch | null>(null);
   const [permission, setPermission] = React.useState<((value: boolean) => void) | null>(null);
   const [pendingDelete, setPendingDelete] = React.useState<PendingDelete | null>(null);
   const [server, setServer] = React.useState(() => PocketMetro.getState());
-  const [launcherHint, setLauncherHint] = React.useState(false);
   const [logOpen, setLogOpen] = React.useState(false);
-  const [requests, setRequests] = React.useState<RequestLogEntry[]>([]);
+  const [dockHeight, setDockHeight] = React.useState(0);
+  const closeLog = React.useCallback(() => setLogOpen(false), []);
   const busy = React.useRef(false);
   const pendingDeleteRef = React.useRef<PendingDelete | null>(null);
 
@@ -90,14 +90,6 @@ export function HomeScreen() {
     return () => { current = false; };
   }, [selectedPackage]);
 
-  React.useEffect(() => {
-    if (!logOpen) return;
-    const refresh = () => setRequests(PocketMetro.getRequestLog().reverse());
-    refresh();
-    const timer = setInterval(refresh, 1000);
-    return () => clearInterval(timer);
-  }, [logOpen]);
-
   const app = apps.find(item => item.packageName === selectedPackage);
   const visibleUpdates = updates
     .filter(record => pendingDelete?.app.packageName !== selectedPackage || pendingDelete.record.id !== record.id)
@@ -124,18 +116,16 @@ export function HomeScreen() {
 
   function addUpdate(target: DebuggableApp) {
     run("Picking a zip…", async () => {
-      const picked = await DocumentPicker.getDocumentAsync({
-        type: ["application/zip", "application/octet-stream"],
-        copyToCacheDirectory: false,
-      });
-      if (picked.canceled) return;
+      const key = bundleLocation(target.packageName);
+      const picked = await PocketMetro.pickBundle(await AsyncStorage.getItem(key).catch(() => null));
+      if (!picked) return;
+      void AsyncStorage.setItem(key, picked.uri).catch(() => {});
       setProgress("Installing update…");
       const previousServer = PocketMetro.getState();
-      const result = await installUpdate(picked.assets[0].uri, target.packageName, builtFor =>
-        new Promise(resolve => setMismatch({ builtFor, selected: target.label, resolve })));
+      const result = await installUpdate(picked.uri, target.packageName, builtFor =>
+        new Promise(resolve => setMismatch({ builtFor, selected: target.label, resolve })), picked.name);
       if (!result) return;
-      await applyUpdates(target, await listUpdates(target.packageName), previousServer.updateId,
-        previousServer.packageName === target.packageName);
+      await applyUpdates(target, await listUpdates(target.packageName), previousServer);
       toast.success("Update installed");
     });
   }
@@ -145,11 +135,11 @@ export function HomeScreen() {
     setMismatch(null);
   }
 
-  async function applyUpdates(target: DebuggableApp, next: UpdateRecord[], runningId: string | null, sameApp: boolean) {
+  async function applyUpdates(target: DebuggableApp, next: UpdateRecord[], previousServer: ReturnType<typeof PocketMetro.getState>) {
     setUpdates(next);
     const nextActive = next.find(record => record.active);
-    if (sameApp && nextActive && nextActive.id !== runningId) {
-      await PocketMetro.start(updateDirectory(target.packageName, nextActive.id), PORT, target.label);
+    if (previousServer.running && previousServer.packageName === target.packageName && nextActive && nextActive.id !== previousServer.updateId) {
+      await PocketMetro.start(updateDirectory(target.packageName, nextActive.id), previousServer.port ?? PORT, target.label);
     }
   }
 
@@ -158,7 +148,7 @@ export function HomeScreen() {
     run("Switching update…", async () => {
       const previousServer = PocketMetro.getState();
       const next = await setActive(target.packageName, record.id);
-      await applyUpdates(target, next, previousServer.updateId, previousServer.packageName === target.packageName);
+      await applyUpdates(target, next, previousServer);
     });
   }
 
@@ -181,7 +171,7 @@ export function HomeScreen() {
     run("Deleting update…", async () => {
       const previousServer = PocketMetro.getState();
       const next = await deleteUpdate(target.packageName, record.id);
-      await applyUpdates(target, next, previousServer.updateId, previousServer.packageName === target.packageName);
+      await applyUpdates(target, next, previousServer);
     });
   }
 
@@ -202,40 +192,49 @@ export function HomeScreen() {
 
   function serve(target: DebuggableApp, record: UpdateRecord) {
     run("Starting server…", async () => {
-      setLauncherHint(false);
       await requestNotifications();
       await PocketMetro.start(updateDirectory(target.packageName, record.id), PORT, target.label);
+    });
+  }
+
+  function openApp(target: DebuggableApp, record: UpdateRecord) {
+    run("Opening app…", async () => {
+      const current = PocketMetro.getState();
+      if (!current.running || current.port == null || current.packageName !== target.packageName ||
+        current.updateId !== record.id) throw new Error("Serve this bundle before opening the app.");
+      const url = `http://127.0.0.1:${current.port}`;
       if (record.meta.scheme) {
-        const link = `${record.meta.scheme}://expo-development-client/?url=${encodeURIComponent(SERVER_URL)}`;
+        const link = `${record.meta.scheme}://expo-development-client/?url=${encodeURIComponent(url)}`;
         try {
           await PocketMetro.openUrl(link, target.packageName);
           return;
         } catch {
-          // The installed debug build may register a different scheme.
+          // The installed debug app can register a different scheme.
         }
       }
-      setLauncherHint(true);
-      toast.info(`In the dev launcher, enter ${SERVER_URL}`);
+      toast.info(`In the dev launcher, enter ${url}`);
       await PocketMetro.launchApp(target.packageName);
     });
   }
 
-  const buttonLabel = server.running ? "Stop server" : app ? `Serve & open ${app.label}` : "Serve & open app";
-  const servedSha = server.updateId?.split("-").at(-1);
+  const servingSelection = server.running && server.packageName === selectedPackage && server.updateId === active?.id;
+  const canStop = server.running && (servingSelection || !app || !active);
+  const status = progress ?? (server.running ? `Serving on :${server.port}` : "Server stopped");
+  const servedApp = apps.find(item => item.packageName === server.packageName);
   return (
-    <>
-      <Page bottomSpace={false}>
-        <ContentCard>
-          <SectionLabel label="Debug app" />
-          <ActionRow theme={theme} icon="cellphone-cog" label={app?.label ?? "Choose a debug app"}
-            description={app?.packageName ?? "Select an installed Android debug build"} disabled={blocked}
-            onPress={() => setPickerOpen(true)} />
-          <ActionRow theme={theme} icon="folder-zip-outline" label="Add update"
-            description={app ? "Choose an Expo export zip" : "Choose a debug app first"} disabled={!app || blocked}
-            onPress={app ? () => addUpdate(app) : undefined} />
-        </ContentCard>
-        <ContentCard>
-          <SectionLabel label="Updates" />
+    <View style={styles.screen}>
+      <View style={styles.main}>
+        <View style={styles.actions}>
+          <SelectionField label="Debug app" value={app?.label ?? "Choose app"} onPress={() => setPicker("app")} disabled={blocked} />
+          <SelectionField label="Bundle" value={active ? updateName(active) : "Choose bundle"} onPress={() => setPicker("bundle")}
+            disabled={blocked || !visibleUpdates.length} />
+        </View>
+        <ContentCard style={styles.updates}>
+          <View style={styles.cardHeader}>
+            <SectionLabel label="Updates" />
+            <Button compact disabled={!app || blocked} onPress={() => { if (app) addUpdate(app); }}>Add update</Button>
+          </View>
+          <ScrollView style={styles.updateScroll} keyboardShouldPersistTaps="handled">
           {visibleUpdates.length && app ? (
             <AdaptiveDataList rows={visibleUpdates} columns={updateColumns} getKey={record => record.id}
               compact={{
@@ -255,50 +254,83 @@ export function HomeScreen() {
                   onPress: () => showDelete({ app, record }) },
               ]} />
           ) : <EmptyState icon="package-variant" title="No updates" subtitle={app ? "Add an export zip to get started." : "Choose a debug app to see its updates."} />}
-        </ContentCard>
-      </Page>
-      <View style={{ width: "100%", maxWidth: 640, alignSelf: "center", paddingHorizontal: 20,
-        paddingTop: 8, paddingBottom: insets.bottom, gap: 6, backgroundColor: theme.colors.background }}>
-        {progress ? (
-          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 }}>
-            <ActivityIndicator size="small" /><Text accessibilityLiveRegion="polite">{progress}</Text>
-          </View>
-        ) : server.running ? (
-          <Text accessibilityLiveRegion="polite" style={{ textAlign: "center" }}>Serving {servedSha} on :{server.port}</Text>
-        ) : null}
-        {launcherHint && server.running ? <Text variant="bodySmall" style={{ textAlign: "center" }}>
-          In the dev launcher, enter {SERVER_URL}
-        </Text> : null}
-        <Button mode="contained" icon={server.running ? "stop-circle-outline" : "play"}
-          contentStyle={{ minHeight: 54 }} disabled={Boolean(progress) || (!server.running && (!app || !active || blocked))}
-          onPress={() => {
-            if (server.running) run("Stopping server…", async () => { await PocketMetro.stop(); });
-            else if (app && active) serve(app, active);
-          }}>{buttonLabel}</Button>
-        <Button mode="text" icon={logOpen ? "chevron-up" : "chevron-down"}
-          accessibilityState={{ expanded: logOpen }} onPress={() => setLogOpen(!logOpen)}>Server log</Button>
-        {logOpen ? (
-          <ScrollView style={{ maxHeight: 160 }} accessibilityLabel="Recent server requests">
-            {requests.length ? requests.map((request, index) => (
-              <Text key={index} variant="bodySmall" selectable>{request.method} {request.path} · {request.status} · {request.ms} ms</Text>
-            )) : <Text variant="bodySmall">No requests yet.</Text>}
           </ScrollView>
-        ) : null}
+        </ContentCard>
       </View>
-      <SearchablePicker visible={pickerOpen} title="Debug app" value={app?.packageName ?? null}
+      <View onLayout={event => setDockHeight(event.nativeEvent.layout.height)} style={[styles.dock, { paddingBottom: insets.bottom }]}>
+        <View style={[styles.status, { backgroundColor: theme.colors.surface, borderColor: theme.colors.outlineVariant }]}>
+          {progress ? <ActivityIndicator size={14} /> : <View style={[styles.indicator, {
+            backgroundColor: server.running ? (theme.dark ? "#65CF96" : "#26794B") : theme.colors.outline,
+          }]} />}
+          <Text numberOfLines={1} accessibilityLiveRegion="polite" style={{ flex: 1 }}>
+            {status}{!progress && server.running && servedApp ? ` · ${servedApp.label}` : ""}
+          </Text>
+        </View>
+        <View style={styles.actions}>
+          <Button mode="contained" style={styles.control} contentStyle={styles.button}
+            disabled={Boolean(progress) || (!canStop && (!app || !active || blocked))}
+            onPress={() => {
+              if (canStop) run("Stopping server…", async () => { await PocketMetro.stop(); });
+              else if (app && active) serve(app, active);
+            }}>{canStop ? "Stop" : "Serve"}</Button>
+          <Button mode="outlined" style={styles.control} contentStyle={styles.button} disabled={blocked || !servingSelection}
+            onPress={() => { if (app && active) openApp(app, active); }}>Open</Button>
+        </View>
+        <Button mode="outlined" contentStyle={{ height: LOG_BUTTON_HEIGHT }}
+          icon={logOpen ? "chevron-up" : "chevron-down"} accessibilityState={{ expanded: logOpen }}
+          onPress={() => setLogOpen(open => !open)}>Server log</Button>
+      </View>
+      <ServerConsole open={logOpen} close={closeLog} bottom={dockHeight} toggleHeight={insets.bottom + LOG_BUTTON_HEIGHT} />
+      <SearchablePicker visible={picker === "app"} title="Debug app" value={app?.packageName ?? null}
         options={apps.map(item => ({
-          key: item.packageName, label: `${item.label}\n${item.packageName}`,
+          key: item.packageName, label: `${item.label}
+${item.packageName}`,
           iconUri: item.iconBase64 ? `data:image/png;base64,${item.iconBase64}` : undefined,
         }))}
-        onChange={selectApp} onDismiss={() => setPickerOpen(false)} searchPlaceholder="Search debug apps" />
+        onChange={selectApp} onDismiss={() => setPicker(null)} searchPlaceholder="Search debug apps" />
+      <SearchablePicker visible={picker === "bundle"} title="Bundle" value={active?.id ?? null}
+        options={visibleUpdates.map(item => ({ key: item.id, label: updateName(item) }))}
+        onChange={id => { const record = visibleUpdates.find(item => item.id === id); if (app && record) activate(app, record); }}
+        onDismiss={() => setPicker(null)} searchPlaceholder="Search bundles" />
       <AlertModal isOpen={mismatch !== null} title="Update is for a different app"
         message={mismatch ? `This update was built for ${mismatch.builtFor}, but you picked ${mismatch.selected}. Continue anyway?` : undefined}
-        confirmLabel="Continue" cancelLabel="Cancel" onConfirm={() => resolveMismatch(true)} onCancel={() => resolveMismatch(false)} />
+        confirmLabel="Swipe to confirm" confirmMode="slide" onConfirm={() => resolveMismatch(true)} onCancel={() => resolveMismatch(false)} />
       <PermissionRequestModal isOpen={permission !== null} title="Server notification"
         message="Allow notifications to see what is serving and stop the server from the notification shade."
         primaryLabel="Allow" secondaryLabel="Skip" onPrimary={() => finishPermission(true)} onSecondary={() => finishPermission(false)} />
       <UndoSnackbar visible={pendingDelete !== null} message="Bundle deleted" bottomOffset={insets.bottom + 100}
         onUndo={() => showDelete(null)} onDismiss={confirmDelete} />
-    </>
+    </View>
   );
 }
+
+function SelectionField({ label, value, disabled, onPress }: { label: string; value: string; disabled: boolean; onPress: () => void }) {
+  const { colors } = useTheme();
+  return <View style={styles.control}>
+    <Text variant="labelMedium" style={{ color: colors.onSurfaceVariant }}>{label}</Text>
+    <Pressable accessibilityRole="button" accessibilityLabel={`${label}, ${value}`} accessibilityState={{ disabled }}
+      disabled={disabled} onPress={onPress} style={[styles.field, {
+        opacity: disabled ? 0.55 : 1, backgroundColor: colors.surface, borderColor: colors.outlineVariant,
+      }]}>
+      <Text numberOfLines={1} ellipsizeMode="middle" style={{ flex: 1 }}>{value}</Text>
+      <Icon source="chevron-down" size={18} color={colors.onSurfaceVariant} />
+    </Pressable>
+  </View>;
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1 },
+  main: { flex: 1, width: "100%", maxWidth: 640, alignSelf: "center", paddingHorizontal: 20, paddingTop: 12, gap: 12 },
+  updates: { flexShrink: 1, minHeight: 0, padding: 12, gap: 4 },
+  updateScroll: { flexGrow: 0, flexShrink: 1 },
+  cardHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+  dock: { width: "100%", maxWidth: 640, alignSelf: "center", paddingHorizontal: 20, paddingTop: 8, gap: 8 },
+  status: { minHeight: 38, flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12,
+    borderWidth: StyleSheet.hairlineWidth, borderRadius: 12 },
+  indicator: { width: 9, height: 9, borderRadius: 5 },
+  actions: { flexDirection: "row", gap: 8 },
+  control: { flex: 1, minWidth: 0, gap: 5 },
+  field: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 10, minHeight: 44,
+    borderWidth: 1, borderRadius: 12 },
+  button: { minHeight: 44 },
+});

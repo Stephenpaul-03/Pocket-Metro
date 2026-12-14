@@ -13,6 +13,7 @@ import android.os.IBinder
 import android.util.Log
 import kotlinx.coroutines.CompletableDeferred
 import java.io.File
+import java.net.BindException
 import java.util.concurrent.CopyOnWriteArraySet
 
 class PocketMetroService : Service() {
@@ -42,17 +43,35 @@ class PocketMetroService : Service() {
       } else {
         startForeground(NOTIFICATION_ID, starting)
       }
-      val replacement = PocketMetroServer(directory, port, label)
-      server?.stop()
-      server = replacement
-      replacement.start()
+      PocketMetroServer.writeLog("INFO", "Loading bundle for $label")
+      for (candidate in (port..minOf(port + 9, 65535)).toList() + 0) {
+        val replacement = PocketMetroServer(directory, candidate, label)
+        val previous = server
+        if (previous != null) {
+          previous.stop()
+          server = null
+        }
+        try {
+          replacement.start(0)
+          server = replacement
+          break
+        } catch (error: BindException) {
+          replacement.stop()
+          if (candidate == 0) throw error
+          PocketMetroServer.writeLog("WARN", "Port $candidate is busy")
+        }
+      }
+      val replacement = checkNotNull(server)
+      val actualPort = replacement.listeningPort
+      PocketMetroServer.writeLog("INFO", "Serving $label · ${replacement.shortSha} on http://127.0.0.1:$actualPort")
       getSystemService(NotificationManager::class.java).notify(
-        NOTIFICATION_ID, notification("Serving $label · ${replacement.shortSha} on :$port")
+        NOTIFICATION_ID, notification("Serving $label · ${replacement.shortSha} on :$actualPort")
       )
-      publish(State(true, port, directory.name, directory.parentFile?.name))
+      publish(State(true, actualPort, directory.name, directory.parentFile?.name))
       request?.complete(state)
     } catch (error: Exception) {
       Log.e("PocketMetro", "Server start failed", error)
+      PocketMetroServer.writeLog("ERROR", "Server start failed: ${error.message.orEmpty()}")
       request?.completeExceptionally(error)
       stopServing()
       stopSelf()
@@ -79,7 +98,10 @@ class PocketMetroService : Service() {
   }
 
   private fun stopServing() {
-    server?.stop()
+    server?.let {
+      it.stop()
+      PocketMetroServer.writeLog("INFO", "Server stopped")
+    }
     server = null
     publish(State())
     stopForeground(STOP_FOREGROUND_REMOVE)

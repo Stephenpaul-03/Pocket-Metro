@@ -10,7 +10,7 @@
     "android": {
       "softwareKeyboardLayoutMode": "resize",
       "adaptiveIcon": {
-        "backgroundColor": "#D4E8DE",
+        "backgroundColor": "#181818",
         "foregroundImage": "./assets/images/icon-foreground.png",
         "monochromeImage": "./assets/images/icon-monochrome.png"
       },
@@ -21,12 +21,12 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/images/icon-foreground.png",
+          "image": "./assets/images/splash-blank.png",
           "imageWidth": 160,
           "resizeMode": "contain",
-          "backgroundColor": "#EAF1ED",
+          "backgroundColor": "#181818",
           "dark": {
-            "backgroundColor": "#121714"
+            "backgroundColor": "#181818"
           }
         }
       ],

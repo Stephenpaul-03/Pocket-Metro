@@ -1,4 +1,5 @@
 import { useTabletLayout } from "@/hooks/use-tablet-layout";
+import { ModalCloseButton } from "@/components/modal/ModalCloseButton";
 import { tonalButtonSurface } from "@/theme/surfaceTreatment";
 import { useMotionEnabled } from "@/components/animations/Motion";
 import { LazyModalContent } from "@/components/modal/LazyModalContent";
@@ -15,7 +16,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
-import { Button, Text, TouchableRipple, useTheme } from "react-native-paper";
+import { Button, Text, useTheme } from "react-native-paper";
 
 import { AnimatedPaperModal } from "@/components/modal/modal";
 import { typography } from "@/theme/typography";
@@ -372,6 +373,7 @@ function AlertModalContent({
           },
         ]}
       >
+        <ModalCloseButton onPress={requestClose} />
         <View style={styles.headerLeft}>
           <View
             style={[
@@ -407,27 +409,7 @@ function AlertModalContent({
           </DesignText>
         </View>
 
-        <TouchableRipple
-          accessibilityRole="button"
-          accessibilityLabel="Close"
-          onPress={requestClose}
-          borderless
-          style={[
-            styles.closeBtn,
-            expressive && {
-              width: 44,
-              height: 44,
-              borderRadius: 22,
-              backgroundColor: tonalButtonSurface(theme),
-            },
-          ]}
-        >
-          <MaterialCommunityIcons
-            name="close"
-            size={expressive ? 22 : 18}
-            color={theme.colors.onSurface}
-          />
-        </TouchableRipple>
+
       </View>
 
       {/* ScrollView lets content scroll up when the keyboard is open,

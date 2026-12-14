@@ -15,7 +15,7 @@ export function UndoSnackbar({ visible, message, onUndo, onDismiss, position = "
   const insets = useSafeAreaInsets();
   return (
     <Portal>
-      <Snackbar visible={visible} duration={6000} onDismiss={onDismiss} action={{ label: "Undo", onPress: onUndo }}
+      <Snackbar visible={visible} duration={5000} onDismiss={onDismiss} action={{ label: "Undo", onPress: onUndo }}
         onIconPress={onDismiss} iconAccessibilityLabel="Dismiss message"
         wrapperStyle={position === "top" ? { top: insets.top, bottom: "auto", paddingBottom: 0 } : { bottom: bottomOffset }}
         style={{ alignSelf: "center", width: "96%", maxWidth: 560, borderRadius: 16 }}>

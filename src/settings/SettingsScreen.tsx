@@ -84,6 +84,8 @@ function AppearanceSettings() {
             </Pressable>;
           })}
         </View>
+      </SheetCard>
+      <SheetCard theme={theme} style={{ ...groupedCard, padding: 10 }}>
         <ToggleRow title="AMOLED Dark Mode" icon="theme-light-dark" description="Use true black surfaces in dark mode" value={trueBlack} onChange={setTrueBlack} />
       </SheetCard>
       <SheetCard sectionLabel="Accent colors" theme={theme} style={{ ...groupedCard, padding: 10 }}>

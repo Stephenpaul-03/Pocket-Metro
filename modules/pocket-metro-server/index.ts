@@ -8,7 +8,8 @@ export type DebuggableApp = {
 };
 
 export type ServerState = { running: boolean; port: number | null; updateId: string | null; packageName: string | null };
-export type RequestLogEntry = { method: string; path: string; status: number; ms: number };
+export type ServerLogEntry = { id: number; time: number; level: "INFO" | "WARN" | "ERROR" | "LOG"; message: string };
+export type PickedBundle = { uri: string; name: string };
 
 interface PocketMetroModule {
   addListener(event: "onStateChange", listener: (state: ServerState) => void): { remove(): void };
@@ -16,7 +17,8 @@ interface PocketMetroModule {
   stop(): Promise<void>;
   isRunning(): boolean;
   getState(): ServerState;
-  getRequestLog(): RequestLogEntry[];
+  getServerLog(): ServerLogEntry[];
+  pickBundle(initialUri: string | null): Promise<PickedBundle | null>;
   notificationsEnabled(): boolean;
   openNotificationSettings(): Promise<void>;
   listDebuggableApps(): Promise<DebuggableApp[]>;

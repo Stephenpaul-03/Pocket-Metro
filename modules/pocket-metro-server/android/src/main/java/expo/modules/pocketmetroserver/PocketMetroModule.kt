@@ -1,5 +1,6 @@
 package expo.modules.pocketmetroserver
 
+import android.app.Activity
 import android.app.NotificationManager
 import android.content.Intent
 import android.content.pm.ApplicationInfo
@@ -7,8 +8,11 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.net.Uri
 import android.os.Build
+import android.provider.DocumentsContract
+import android.provider.OpenableColumns
 import android.provider.Settings
 import android.util.Base64
+import expo.modules.kotlin.Promise
 import expo.modules.kotlin.functions.Coroutine
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
@@ -19,8 +23,11 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.util.zip.ZipInputStream
 
+private const val PICK_BUNDLE_REQUEST = 4621
+
 class PocketMetroModule : Module() {
   private val context get() = requireNotNull(appContext.reactContext)
+  private var pendingPicker: Promise? = null
   private val listener: (PocketMetroService.State) -> Unit = { sendEvent("onStateChange", it.toMap()) }
 
   override fun definition() = ModuleDefinition {
@@ -29,7 +36,11 @@ class PocketMetroModule : Module() {
 
     OnStartObserving { PocketMetroService.listeners.add(listener) }
     OnStopObserving { PocketMetroService.listeners.remove(listener) }
-    OnDestroy { PocketMetroService.listeners.remove(listener) }
+    OnDestroy {
+      PocketMetroService.listeners.remove(listener)
+      pendingPicker?.resolve(null)
+      pendingPicker = null
+    }
 
     AsyncFunction("start") Coroutine { updateDir: String, port: Int, appLabel: String ->
       val directory = privateDirectory(updateDir)
@@ -55,7 +66,45 @@ class PocketMetroModule : Module() {
 
     Function("isRunning") { PocketMetroService.isRunning }
     Function("getState") { PocketMetroService.state.toMap() }
-    Function("getRequestLog") { PocketMetroServer.requestLog() }
+    Function("getServerLog") { PocketMetroServer.logEntries() }
+
+    AsyncFunction("pickBundle") { initialUri: String?, promise: Promise ->
+      check(pendingPicker == null) { "The bundle picker is already open" }
+      val activity = requireNotNull(appContext.currentActivity)
+      val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+        addCategory(Intent.CATEGORY_OPENABLE)
+        type = "*/*"
+        putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream"))
+        if (Build.VERSION.SDK_INT >= 26 && initialUri != null) {
+          putExtra(DocumentsContract.EXTRA_INITIAL_URI, Uri.parse(initialUri))
+        }
+      }
+      pendingPicker = promise
+      try {
+        activity.startActivityForResult(intent, PICK_BUNDLE_REQUEST)
+      } catch (error: Exception) {
+        pendingPicker = null
+        throw error
+      }
+    }.runOnQueue(expo.modules.kotlin.functions.Queues.MAIN)
+
+    OnActivityResult { _, (requestCode, resultCode, data) ->
+      if (requestCode == PICK_BUNDLE_REQUEST) {
+        val promise = pendingPicker
+        pendingPicker = null
+        val uri = data?.data
+        if (resultCode != Activity.RESULT_OK || uri == null) {
+          promise?.resolve(null)
+        } else {
+          val displayName = runCatching {
+            context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
+              if (it.moveToFirst()) it.getString(0) else null
+            }
+          }.getOrNull()
+          promise?.resolve(mapOf("uri" to uri.toString(), "name" to (displayName ?: "update.zip")))
+        }
+      }
+    }
 
     Function("notificationsEnabled") {
       val manager = context.getSystemService(NotificationManager::class.java)

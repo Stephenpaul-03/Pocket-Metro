@@ -8,10 +8,10 @@ It's useful for checking a UI fix on a real device, sharing a preview with a tes
 
 1. Export the Android JavaScript bundle and assets from your Expo project and copy the ZIP to the phone.
 2. Pocket Metro checks the archive and stores its files on the phone under the selected app.
-3. **Serve & open** starts a small HTTP server at `http://127.0.0.1:8081` and opens the target app. The installed debug build requests the bundle and assets from that address. Expo development builds can also request a launch manifest.
-4. To try another export, select its bundle in Pocket Metro and reload the target app. Use **Server log** to see the requests it made, and **Stop server** when you're done.
+3. **Serve** starts a small HTTP server on loopback, starting with port 8081. **Open** launches the selected debug app with the running server URL. The installed debug build requests the bundle and assets from that address. Expo development builds can also request a launch manifest.
+4. To try another export, select its bundle in Pocket Metro and reload the target app. Use **Server log** to see server activity and **Stop** when you're done.
 
-The server listens on the phone's loopback address, which is reachable from apps on that phone. This workflow uses a static export and a manual reload. For live editing and Fast Refresh, use your project's normal Metro development server.
+The server listens on the phone's loopback address, which is reachable from apps on that phone. The console shows server startup, HTTP requests, and app messages sent to Metro’s `/hot` log socket. Standard production exports do not forward JavaScript console output. For compatible Expo projects that need forwarded console logs, add `--dev` to the export command. This workflow uses a static export and a manual reload. For live editing and Fast Refresh, use your project's normal Metro development server.
 
 ## Try an update
 
@@ -36,7 +36,7 @@ Use a fresh output directory and copy `update.zip` to the phone. The ZIP needs t
 
 1. In Pocket Metro, select the target under **Debug app**.
 2. Tap **Add update** and choose the ZIP. Select the bundle you want to serve from **Updates**.
-3. Tap **Serve & open**. If the Expo launcher asks for a URL, enter `http://127.0.0.1:8081`. For a React Native debug build, set its dev-server host to `127.0.0.1:8081` and reload.
+3. Tap **Serve**, then **Open**. If the Expo launcher asks for a URL, enter `http://127.0.0.1:<port>` using the port shown in the status row. For a React Native debug build, set its dev-server host to the same address and reload.
 
 Keep the export compatible with the native dependencies and configuration already built into the target APK. If a change adds a native module or changes Android permissions or native configuration, rebuild the target APK first. Pocket Metro is intended for Android development builds and on-device testing.
 
