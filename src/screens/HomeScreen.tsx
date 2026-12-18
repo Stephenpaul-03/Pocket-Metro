@@ -89,6 +89,7 @@ export function HomeScreen() {
   const visibleUpdates = updates
     .filter(record => pendingDelete?.app.packageName !== selectedPackage || pendingDelete.record.id !== record.id)
     .sort((left, right) => Number(Boolean(right.pinned)) - Number(Boolean(left.pinned)));
+  const hasBundles = app !== undefined && visibleUpdates.length > 0;
   const active = visibleUpdates.find(record => record.active);
   const blocked = !selectionReady || progress !== null || pendingDelete !== null;
 
@@ -235,8 +236,8 @@ export function HomeScreen() {
           <ContentCard style={styles.bundles} title="Bundles" icon="package-variant-closed"
             action={{ label: "Add bundle", disabled: !app || blocked, onPress: () => { if (app) addUpdate(app); } }}>
             <ScrollView keyboardShouldPersistTaps="handled"
-              contentContainerStyle={visibleUpdates.length ? undefined : styles.emptyBody}>
-              {visibleUpdates.length && app ? (
+              contentContainerStyle={hasBundles ? undefined : styles.emptyBody}>
+              {hasBundles ? (
                 <AdaptiveDataList rows={visibleUpdates} columns={updateColumns} getKey={record => record.id}
                   compact={{
                     detail: record => `${record.meta.branch ?? "unknown"} · ${shortSha(record)} · ${relativeTime(record.installedAt)}`,
@@ -330,7 +331,7 @@ const styles = StyleSheet.create({
   middle: { flex: 1, minHeight: 0, gap: 12 },
   bundles: { flex: 3, minHeight: 0 },
   output: { flex: 2, minHeight: 0 },
-  emptyBody: { flexGrow: 1 },
+  emptyBody: { flexGrow: 1, justifyContent: "center" },
   dock: { width: "100%", maxWidth: 640, alignSelf: "center", paddingHorizontal: 20, paddingTop: 8, gap: 8 },
   status: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12, borderWidth: 1 },
   indicator: { width: 9, height: 9 },
