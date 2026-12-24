@@ -33,7 +33,11 @@ const informationContent = {
     ],
   },
   developer: {
-    sections: [{ title: "Stephen Paul", body: "Software engineer and developer of Pocket Metro." }],
+    sections: [{
+      title: "Stephen Paul",
+      body: "Hi, I’m Stephen Paul. I’m a software engineer, and I built Pocket Metro so I could test JavaScript changes directly on my Android phone. If it helps with your workflow too, I’d love to hear from you.",
+      image: require("../../assets/images/stephen-paul.jpg"),
+    }],
     actions: [
       { label: "View GitHub profile", icon: "github", url: "https://github.com/Stephenpaul-03" },
       { label: "View LinkedIn profile", icon: "linkedin", url: "https://www.linkedin.com/in/stephen-paul-i/" },

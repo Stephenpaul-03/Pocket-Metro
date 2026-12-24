@@ -16,6 +16,7 @@ import { getPaperTheme, getNavigationTheme } from "@/theme";
 import { useAppFonts } from "@/theme/typography";
 
 void SplashScreen.preventAutoHideAsync().catch(() => {});
+SplashScreen.setOptions({ duration: 0, fade: false });
 function AppContent() {
   const [fontsLoaded, fontError] = useAppFonts();
   const { mode, isHydrated: modeReady } = useThemeMode();
@@ -24,16 +25,34 @@ function AppContent() {
     return getPaperTheme({ mode, themeId, trueBlack });
   }, [mode, themeId, trueBlack]);
   const ready = (fontsLoaded || Boolean(fontError)) && modeReady && themeReady;
-  const hideNativeSplash = React.useCallback(() => { void SplashScreen.hideAsync().catch(() => {}); }, []);
+  const splashScheduled = React.useRef(false);
+  const splashFrame = React.useRef<number | null>(null);
+  const hideNativeSplash = React.useCallback(() => {
+    if (splashScheduled.current) return;
+    splashScheduled.current = true;
+    // Let the initial native screen draw before the system splash is removed.
+    splashFrame.current = requestAnimationFrame(() => {
+      splashFrame.current = requestAnimationFrame(() => {
+        splashFrame.current = null;
+        void SplashScreen.hideAsync().catch(() => {});
+      });
+    });
+  }, []);
+  React.useEffect(() => () => {
+    if (splashFrame.current !== null) {
+      cancelAnimationFrame(splashFrame.current);
+      splashScheduled.current = false;
+    }
+  }, []);
   React.useEffect(() => {
     if (Platform.OS === "android") void NavigationBar.setButtonStyleAsync(theme.dark ? "light" : "dark").catch(() => {});
   }, [theme.dark]);
   if (!ready) return null;
 
-  return <SafeAreaProvider><GestureHandlerRootView onLayout={hideNativeSplash} style={{ flex: 1, backgroundColor: theme.colors.background }}>
+  return <SafeAreaProvider><GestureHandlerRootView style={{ flex: 1, backgroundColor: theme.colors.background }}>
     <KeyboardProvider><PaperProvider theme={theme}>
       <NavigationContainer theme={getNavigationTheme(theme)}>
-        <ToastProvider><AppNavigator /></ToastProvider>
+        <ToastProvider><AppNavigator onInitialLayout={hideNativeSplash} /></ToastProvider>
       </NavigationContainer>
       <StatusBar style={theme.dark ? "light" : "dark"} />
     </PaperProvider></KeyboardProvider>

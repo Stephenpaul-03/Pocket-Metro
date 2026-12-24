@@ -1,5 +1,5 @@
 import React from "react";
-import { Linking, StyleSheet, View } from "react-native";
+import { Image, Linking, StyleSheet, View, type ImageSourcePropType } from "react-native";
 import { Button, useTheme } from "react-native-paper";
 import { ActionRow } from "@/components/ActionRow";
 import { DesignText as Text } from "@/components/DesignText";
@@ -12,7 +12,7 @@ type AboutGroup = { label: string; rows: readonly (InformationRow & { onPress: (
 type InformationDetail = {
   key: string;
   label: string;
-  sections: readonly { title: string; body: string }[];
+  sections: readonly { title: string; body: string; image?: ImageSourcePropType }[];
   actions: readonly { label: string; icon: string; url: string }[];
 };
 
@@ -61,10 +61,13 @@ export function InformationModalLayout({ detail, onDismiss, openLinkError }: {
     <SettingsModal visible={detail !== null} title={detail?.label ?? ""} onDismiss={onDismiss} zIndex={1200} squareCorners>
       {detail ? <React.Fragment key={detail.key}>
         <SheetCard theme={theme} style={styles.group}>
-          {detail.sections.map(({ title, body }, index) => <View key={title} style={[styles.section, index > 0 && {
+          {detail.sections.map(({ title, body, image }, index) => <View key={title} style={[styles.section, index > 0 && {
             borderTopWidth: StyleSheet.hairlineWidth, borderColor: theme.colors.outlineVariant,
           }]}>
-            <Text variant="titleSmall" accessibilityRole="header">{title}</Text>
+            <View style={styles.identity}>
+              {image ? <Image source={image} style={styles.portrait} accessible={false} /> : null}
+              <Text variant={image ? "titleMedium" : "titleSmall"} accessibilityRole="header" style={styles.identityText}>{title}</Text>
+            </View>
             <Text variant="bodyMedium" style={{ color: theme.colors.onSurfaceVariant }}>{body}</Text>
           </View>)}
         </SheetCard>
@@ -83,6 +86,7 @@ export function InformationModalLayout({ detail, onDismiss, openLinkError }: {
 const styles = StyleSheet.create({
   identity: { flexDirection: "row", alignItems: "center", gap: 12 },
   identityText: { flex: 1 },
+  portrait: { width: 60, height: 60, borderRadius: 30 },
   group: { marginHorizontal: 0, marginBottom: 0, borderRadius: 0 },
   section: { padding: 14, gap: 5 },
   actions: { gap: 8 },

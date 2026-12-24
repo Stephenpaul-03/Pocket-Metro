@@ -6,11 +6,11 @@ import { MainScreen } from "@/src/screens/MainScreen";
 import { SettingsScreen } from "@/src/settings/SettingsScreen";
 import type { RootParamList } from "./types";
 const Stack = createNativeStackNavigator<RootParamList>();
-export function AppNavigator() {
+export function AppNavigator({ onInitialLayout }: { onInitialLayout: () => void }) {
   const theme = useTheme();
   const motion = useMotionEnabled();
   return <Stack.Navigator screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.colors.background }, animation: motion ? "slide_from_right" : "none" }}>
-    <Stack.Screen name="Main" component={MainScreen} />
+    <Stack.Screen name="Main">{() => <MainScreen onInitialLayout={onInitialLayout} />}</Stack.Screen>
     <Stack.Screen name="Settings" component={SettingsScreen} />
   </Stack.Navigator>;
 }
