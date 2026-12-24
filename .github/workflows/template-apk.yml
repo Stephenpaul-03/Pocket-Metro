@@ -2,6 +2,8 @@ name: Pocket Metro Android APK
 
 on:
   workflow_dispatch:
+  push:
+    branches: [build/release-test-f7b27a1]
 
 permissions:
   contents: read
@@ -20,6 +22,7 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
+          ref: f7b27a1e8497d0c59576808dbd8a8f49fe7b867d
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
