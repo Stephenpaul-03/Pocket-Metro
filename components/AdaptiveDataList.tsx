@@ -1,6 +1,7 @@
 import React from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { DataTable, IconButton, useTheme } from "react-native-paper";
+import Animated, { FadeInDown, ReduceMotion } from "react-native-reanimated";
 import { DesignText as Text } from "@/components/DesignText";
 import { OverflowMenu, type MenuAction } from "@/components/OverflowMenu";
 
@@ -26,6 +27,7 @@ export function AdaptiveDataList<Item>({ rows, columns, getKey, rowActions, sele
     selected: (item: Item) => boolean;
     onPress: (item: Item) => void;
     disabled?: boolean;
+    staggerOnMount?: boolean;
   };
   emptyMessage?: string;
 }) {
@@ -68,10 +70,12 @@ export function AdaptiveDataList<Item>({ rows, columns, getKey, rowActions, sele
   }
 
   if (compact) {
-    return <View>{rows.map(item => {
+    return <View>{rows.map((item, index) => {
       const label = String(primary.value(item));
       return (
-        <View key={getKey(item)} style={[styles.listRow, styles.compactRow, { borderBottomColor: colors.outline }]}>
+        <Animated.View key={getKey(item)}
+          entering={compact.staggerOnMount ? FadeInDown.duration(200).delay(Math.min(index, 8) * 45).reduceMotion(ReduceMotion.System) : undefined}
+          style={[styles.listRow, styles.compactRow, { borderBottomColor: colors.outline }]}>
           <Pressable accessibilityRole="button" accessibilityState={{ selected: compact.selected(item) }}
             disabled={compact.disabled} onPress={() => compact.onPress(item)} style={styles.details}>
             <Text variant="titleMedium">{label}</Text>
@@ -79,7 +83,7 @@ export function AdaptiveDataList<Item>({ rows, columns, getKey, rowActions, sele
           </Pressable>
           {compact.badges(item)}
           {rowActions ? <OverflowMenu label={`Actions for ${label}`} actions={rowActions(item)} compact /> : null}
-        </View>
+        </Animated.View>
       );
     })}</View>;
   }

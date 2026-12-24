@@ -8,6 +8,7 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import { PaperProvider } from "react-native-paper";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import { useMotionEnabled } from "@/components/animations/Motion";
 import { ToastProvider } from "@/components/toast/ToastProvider";
 import { AppThemeProvider, useAppTheme } from "@/hooks/use-app-theme";
 import { ThemeModeProvider, useThemeMode } from "@/hooks/use-theme-mode";
@@ -16,7 +17,7 @@ import { getPaperTheme, getNavigationTheme } from "@/theme";
 import { useAppFonts } from "@/theme/typography";
 
 void SplashScreen.preventAutoHideAsync().catch(() => {});
-SplashScreen.setOptions({ duration: 0, fade: false });
+const splashFadeDuration = 240;
 function AppContent() {
   const [fontsLoaded, fontError] = useAppFonts();
   const { mode, isHydrated: modeReady } = useThemeMode();
@@ -25,7 +26,10 @@ function AppContent() {
     return getPaperTheme({ mode, themeId, trueBlack });
   }, [mode, themeId, trueBlack]);
   const ready = (fontsLoaded || Boolean(fontError)) && modeReady && themeReady;
+  const motion = useMotionEnabled();
+  const [launchRevealed, setLaunchRevealed] = React.useState(false);
   const splashScheduled = React.useRef(false);
+  const revealTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
   const splashFrame = React.useRef<number | null>(null);
   const hideNativeSplash = React.useCallback(() => {
     if (splashScheduled.current) return;
@@ -34,15 +38,20 @@ function AppContent() {
     splashFrame.current = requestAnimationFrame(() => {
       splashFrame.current = requestAnimationFrame(() => {
         splashFrame.current = null;
-        void SplashScreen.hideAsync().catch(() => {});
+        const duration = motion ? splashFadeDuration : 0;
+        SplashScreen.setOptions({ duration, fade: motion });
+        void SplashScreen.hideAsync().catch(() => {}).then(() => {
+          if (splashScheduled.current) {
+            revealTimer.current = setTimeout(() => setLaunchRevealed(true), duration);
+          }
+        });
       });
     });
-  }, []);
+  }, [motion]);
   React.useEffect(() => () => {
-    if (splashFrame.current !== null) {
-      cancelAnimationFrame(splashFrame.current);
-      splashScheduled.current = false;
-    }
+    if (splashFrame.current !== null) cancelAnimationFrame(splashFrame.current);
+    if (revealTimer.current !== null) clearTimeout(revealTimer.current);
+    splashScheduled.current = false;
   }, []);
   React.useEffect(() => {
     if (Platform.OS === "android") void NavigationBar.setButtonStyleAsync(theme.dark ? "light" : "dark").catch(() => {});
@@ -52,7 +61,7 @@ function AppContent() {
   return <SafeAreaProvider><GestureHandlerRootView style={{ flex: 1, backgroundColor: theme.colors.background }}>
     <KeyboardProvider><PaperProvider theme={theme}>
       <NavigationContainer theme={getNavigationTheme(theme)}>
-        <ToastProvider><AppNavigator onInitialLayout={hideNativeSplash} /></ToastProvider>
+        <ToastProvider><AppNavigator onInitialLayout={hideNativeSplash} launchRevealed={launchRevealed} /></ToastProvider>
       </NavigationContainer>
       <StatusBar style={theme.dark ? "light" : "dark"} />
     </PaperProvider></KeyboardProvider>

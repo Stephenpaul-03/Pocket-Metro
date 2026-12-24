@@ -8,7 +8,7 @@ export function AppBar({ title, onSettingsPress }: { title: string; onSettingsPr
   const { colors } = useTheme();
   return (
     <View style={styles.row}>
-      <Text variant="titleLarge" accessibilityRole="header" numberOfLines={1} style={styles.title}>{title}</Text>
+      <Text variant="titleLarge" accessibilityRole="header" numberOfLines={1} style={[styles.title, { color: colors.primary }]}>{title}</Text>
       <Pressable onPress={onSettingsPress} accessibilityRole="button" accessibilityLabel="Open settings" hitSlop={8}
         style={({ pressed }) => [styles.settings, pressed && { opacity: 0.6 }]}>
         <Icon name="cog-outline" size={22} color={colors.onSurface} />
