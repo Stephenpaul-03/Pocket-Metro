@@ -2,6 +2,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import React from "react";
 import { AppState, Image, PermissionsAndroid, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { ActivityIndicator, Button, Icon, useTheme } from "react-native-paper";
+import Animated, { FadeIn, ReduceMotion } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AdaptiveDataList } from "@/components/AdaptiveDataList";
 import { ContentCard } from "@/components/ContentCard";
@@ -35,13 +36,13 @@ function relativeTime(isoDate: string) {
 type PendingDelete = { app: DebuggableApp; record: UpdateRecord };
 type Mismatch = { builtFor: string; selected: string; resolve: (accepted: boolean) => void };
 
-export function HomeScreen() {
+export function HomeScreen({ launchRevealed }: { launchRevealed: boolean }) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const [apps, setApps] = React.useState<DebuggableApp[]>([]);
   const [selectionReady, setSelectionReady] = React.useState(false);
   const [selectedPackage, setSelectedPackage] = React.useState<string | null>(null);
-  const [updates, setUpdates] = React.useState<UpdateRecord[]>([]);
+  const [updates, setUpdates] = React.useState<UpdateRecord[] | "failed" | null>(null);
   const [appPickerOpen, setAppPickerOpen] = React.useState(false);
   const [progress, setProgress] = React.useState<string | null>(null);
   const [mismatch, setMismatch] = React.useState<Mismatch | null>(null);
@@ -78,15 +79,21 @@ export function HomeScreen() {
 
   React.useEffect(() => {
     let current = true;
-    setUpdates([]);
+    setUpdates(null);
     if (selectedPackage) void listUpdates(selectedPackage).then(records => {
       if (current) setUpdates(records);
-    }).catch(error => { if (current) toast.error(String(error)); });
+    }).catch(error => {
+      if (current) {
+        setUpdates("failed");
+        toast.error(String(error));
+      }
+    });
     return () => { current = false; };
   }, [selectedPackage]);
 
   const app = apps.find(item => item.packageName === selectedPackage);
-  const visibleUpdates = updates
+  const bundlesReady = selectionReady && (!app || updates !== null);
+  const visibleUpdates = (Array.isArray(updates) ? updates : [])
     .filter(record => pendingDelete?.app.packageName !== selectedPackage || pendingDelete.record.id !== record.id)
     .sort((left, right) => Number(Boolean(right.pinned)) - Number(Boolean(left.pinned)));
   const hasBundles = app !== undefined && visibleUpdates.length > 0;
@@ -105,7 +112,7 @@ export function HomeScreen() {
 
   function selectApp(packageName: string) {
     if (packageName === selectedPackage) return;
-    setUpdates([]);
+    setUpdates(null);
     setSelectedPackage(packageName);
     void AsyncStorage.setItem(SELECTED_APP, packageName).catch(error => toast.error(String(error)));
   }
@@ -234,10 +241,10 @@ export function HomeScreen() {
         </ContentCard>
         <View style={styles.middle}>
           <ContentCard style={styles.bundles} title="Bundles" icon="package-variant-closed"
-            action={{ label: "Add bundle", disabled: !app || blocked, onPress: () => { if (app) addUpdate(app); } }}>
+            action={{ label: "Add bundle", disabled: !app || blocked || !bundlesReady, onPress: () => { if (app) addUpdate(app); } }}>
             <ScrollView keyboardShouldPersistTaps="handled"
               contentContainerStyle={hasBundles ? undefined : styles.emptyBody}>
-              {hasBundles ? (
+              {launchRevealed && bundlesReady && (hasBundles ? (
                 <AdaptiveDataList rows={visibleUpdates} columns={updateColumns} getKey={record => record.id}
                   compact={{
                     detail: record => `${record.meta.branch ?? "unknown"} · ${shortSha(record)} · ${relativeTime(record.installedAt)}`,
@@ -248,6 +255,7 @@ export function HomeScreen() {
                     selected: record => record.active,
                     onPress: record => activate(app, record),
                     disabled: blocked,
+                    staggerOnMount: true,
                   }}
                   rowActions={record => [
                     { key: "active", label: "Make active", icon: "check-circle-outline",
@@ -259,11 +267,17 @@ export function HomeScreen() {
                       onPress: () => requestDelete(app, record) },
                   ]} />
               ) : (
-                <EmptyState icon="package-variant-closed" title="No bundles"
-                  subtitle={app ? "Import an Expo export ZIP." : "Choose a debug app to import bundles."}
-                  actionLabel={app ? "Add bundle" : "Choose debug app"} actionIcon={app ? "plus" : "cellphone"}
-                  actionDisabled={blocked} onAction={() => { if (app) addUpdate(app); else setAppPickerOpen(true); }} />
-              )}
+                <Animated.View entering={FadeIn.duration(220).reduceMotion(ReduceMotion.System)} style={styles.emptyBody}>
+                  {app && updates === "failed" ? (
+                    <EmptyState icon="alert-circle-outline" title="Couldn’t load bundles" subtitle="Bundle storage could not be read." />
+                  ) : (
+                    <EmptyState icon="package-variant-closed" title="No bundles"
+                      subtitle={app ? "Import an Expo export ZIP." : "Choose a debug app to import bundles."}
+                      actionLabel={app ? "Add bundle" : "Choose debug app"} actionIcon={app ? "plus" : "cellphone"}
+                      actionDisabled={blocked} onAction={() => { if (app) addUpdate(app); else setAppPickerOpen(true); }} />
+                  )}
+                </Animated.View>
+              ))}
             </ScrollView>
           </ContentCard>
           <ServerConsole style={styles.output} />

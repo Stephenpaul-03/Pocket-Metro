@@ -17,7 +17,7 @@ export function ContentCard({ children, style, title, icon, action }: {
         <View style={[styles.header, { borderBottomColor: colors.outline }]}>
           <View style={styles.heading}>
             {icon ? <Icon source={icon} size={18} color={colors.primary} /> : null}
-            <Text variant="labelLarge" accessibilityRole="header" style={[styles.title, { color: colors.onSurfaceVariant }]}>{title}</Text>
+            <Text variant="labelLarge" accessibilityRole="header" style={[styles.title, { color: colors.primary }]}>{title}</Text>
           </View>
           {action ? (
             <Button compact disabled={action.disabled} onPress={action.onPress} contentStyle={styles.action}>
